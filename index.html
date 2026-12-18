@@ -1,0 +1,1875 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1014">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Coleção YGO">
+<meta name="description" content="Gerencie sua coleção de cards de Yu-Gi-Oh: escaneie pelo código do set, busque por nome e exporte para planilha.">
+<title>Coleção Yu-Gi-Oh</title>
+<link rel="manifest" id="manifest-link">
+<link rel="apple-touch-icon" id="apple-icon">
+<link rel="icon" id="favicon">
+<script>
+/* ============================================================
+   MANIFEST EMBUTIDO
+   Gera o ícone (PNG via canvas) e o manifest como data: URL,
+   para o app continuar sendo um único arquivo HTML.
+   ============================================================ */
+(function () {
+  function desenharIcone(tam) {
+    var c = document.createElement('canvas');
+    c.width = c.height = tam;
+    var x = c.getContext('2d');
+    var s = tam / 512;
+    function ret(px, py, w, h, r) {
+      x.beginPath();
+      if (x.roundRect) x.roundRect(px * s, py * s, w * s, h * s, r * s);
+      else x.rect(px * s, py * s, w * s, h * s);
+    }
+    x.fillStyle = '#0e1014';
+    x.fillRect(0, 0, tam, tam);
+    // Moldura dourada da carta
+    var g = x.createLinearGradient(0, 0, tam, tam);
+    g.addColorStop(0, '#f5d36b');
+    g.addColorStop(1, '#a8770a');
+    x.fillStyle = g;
+    ret(136, 76, 240, 360, 22); x.fill();
+    // Área da arte
+    x.fillStyle = '#1b1f2a';
+    ret(160, 104, 192, 186, 10); x.fill();
+    // Estrela no centro da arte
+    x.fillStyle = '#e3b341';
+    x.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var raio = (i % 2 ? 30 : 72) * s;
+      var ang = Math.PI / 5 * i - Math.PI / 2;
+      var px = 256 * s + Math.cos(ang) * raio, py = 197 * s + Math.sin(ang) * raio;
+      if (i) x.lineTo(px, py); else x.moveTo(px, py);
+    }
+    x.closePath(); x.fill();
+    // "Linhas de texto" da carta
+    x.fillStyle = '#2a2004';
+    x.fillRect(160 * s, 312 * s, 192 * s, 16 * s);
+    x.fillRect(160 * s, 344 * s, 150 * s, 12 * s);
+    x.fillRect(160 * s, 370 * s, 176 * s, 12 * s);
+    x.fillRect(160 * s, 396 * s, 120 * s, 12 * s);
+    return c.toDataURL('image/png');
+  }
+  try {
+    var i192 = desenharIcone(192), i512 = desenharIcone(512);
+    var base = location.href.split('#')[0].split('?')[0];
+    var escopo = base.replace(/[^/]*$/, '');
+    var manifest = {
+      name: 'Coleção Yu-Gi-Oh',
+      short_name: 'Coleção YGO',
+      description: 'Gerencie sua coleção de cards de Yu-Gi-Oh',
+      lang: 'pt-BR',
+      start_url: base,
+      scope: escopo,
+      display: 'standalone',
+      orientation: 'portrait',
+      background_color: '#0e1014',
+      theme_color: '#0e1014',
+      icons: [
+        { src: i192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: i512, sizes: '512x512', type: 'image/png', purpose: 'any' }
+      ]
+    };
+    document.getElementById('manifest-link').href =
+      'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+    document.getElementById('apple-icon').href = i192;
+    document.getElementById('favicon').href = i192;
+  } catch (e) { /* sem canvas: segue sem ícone */ }
+})();
+</script>
+<style>
+/* ============================================================
+   ESTILOS — tema escuro, alvos de toque grandes (≥ 48px)
+   ============================================================ */
+:root {
+  --bg: #0e1014;
+  --sup: #171a21;
+  --sup2: #20242e;
+  --borda: #2d323d;
+  --txt: #eceef3;
+  --mudo: #9aa3b2;
+  --ouro: #e3b341;
+  --ouro-ink: #1b1504;
+  --perigo: #f0565b;
+  --ok: #3fb950;
+  --raio: 14px;
+  --barra-h: 78px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--bg); color: var(--txt);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { padding-bottom: calc(var(--barra-h) + env(safe-area-inset-bottom) + 16px); overscroll-behavior-y: contain; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+h2 { font-size: 1.15rem; margin: 0 0 4px; line-height: 1.25; }
+h3 { margin: 18px 0 6px; font-size: 1rem; }
+p { margin: 0 0 8px; }
+code { background: var(--sup2); padding: 1px 6px; border-radius: 6px; font-size: .85em; word-break: break-all; }
+.mudo { color: var(--mudo); }
+.dica { color: var(--mudo); font-size: .85rem; padding: 0 16px; margin: 4px 0 10px; }
+
+/* ---------- Topo ---------- */
+.topo { position: sticky; top: 0; z-index: 10; background: var(--bg);
+  padding: calc(env(safe-area-inset-top) + 12px) 16px 10px; border-bottom: 1px solid var(--borda); }
+.topo-linha { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+h1 { font-size: 1.25rem; margin: 0; }
+h1 span { color: var(--ouro); }
+.rede { font-size: .75rem; padding: 3px 10px; border-radius: 99px; background: #3a1d1f; color: #ffb3b5; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.stats div { background: var(--sup); border: 1px solid var(--borda); border-radius: 12px; padding: 8px 10px; min-width: 0; }
+.stats b { display: block; font-size: 1.1rem; font-variant-numeric: tabular-nums;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stats small { color: var(--mudo); font-size: .72rem; }
+.filtros { display: flex; gap: 8px; }
+input, select { background: var(--sup2); border: 1px solid var(--borda); border-radius: 12px;
+  min-height: 48px; padding: 0 12px; width: 100%; min-width: 0; }
+input:focus, select:focus { outline: 2px solid var(--ouro); outline-offset: -1px; }
+.filtros select { width: auto; flex: none; }
+
+/* ---------- Lista da coleção ---------- */
+.lista { list-style: none; margin: 0; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+.item { display: flex; gap: 12px; background: var(--sup); border: 1px solid var(--borda); border-radius: var(--raio); padding: 10px; }
+.thumb { width: 60px; height: 88px; object-fit: cover; border-radius: 6px; background: var(--sup2); flex: none; }
+.item-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.item-nome { font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical; overflow: hidden; }
+.item-sub { color: var(--mudo); font-size: .85rem; overflow-wrap: anywhere; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { font-size: .72rem; padding: 2px 8px; border-radius: 99px; background: var(--sup2);
+  border: 1px solid var(--borda); color: var(--mudo); }
+.chip.est-NM { color: #56d364; border-color: #2b5a33; }
+.chip.est-LP { color: #c9e265; border-color: #4f5a26; }
+.chip.est-MP { color: #f0a94b; border-color: #5f4320; }
+.chip.est-HP { color: #ff7b72; border-color: #62302d; }
+.chip.preco { color: var(--ouro); border-color: #5c4a1c; }
+.item-acoes { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.item-acoes .stepper { margin-right: auto; }
+.vazio { text-align: center; color: var(--mudo); padding: 48px 24px; }
+.vazio b { color: var(--txt); display: block; font-size: 1.1rem; margin-bottom: 6px; }
+
+/* ---------- Controles ---------- */
+.stepper { display: flex; align-items: center; background: var(--sup2); border: 1px solid var(--borda);
+  border-radius: 12px; overflow: hidden; }
+.stepper button { width: 48px; height: 48px; border: 0; background: transparent; font-size: 1.5rem; line-height: 1; flex: none; }
+.stepper button:active { background: var(--borda); }
+.stepper input, .stepper .qtd { width: 52px; text-align: center; border: 0; background: transparent;
+  min-height: 48px; padding: 0; font-weight: 700; border-radius: 0; }
+.stepper .qtd { line-height: 48px; font-variant-numeric: tabular-nums; }
+.form .stepper input { flex: 1; width: auto; }
+.form .stepper input:focus { outline: none; }
+.icone-btn { width: 48px; height: 48px; display: inline-grid; place-items: center; border-radius: 12px;
+  border: 1px solid var(--borda); background: var(--sup2); color: var(--txt); padding: 0; flex: none; }
+.icone-btn svg { width: 22px; height: 22px; }
+.icone-btn.perigo { color: var(--perigo); }
+.icone-btn.ligado { background: var(--ouro); color: var(--ouro-ink); }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px;
+  border-radius: 14px; border: 1px solid var(--borda); background: var(--sup2); font-weight: 600; padding: 0 16px; text-align: center; }
+.btn svg { width: 22px; height: 22px; flex: none; }
+.btn.primario { background: var(--ouro); color: var(--ouro-ink); border-color: transparent; }
+.btn.perigo { background: transparent; color: var(--perigo); border-color: #5a2a2c; }
+.btn.fantasma { background: transparent; border-color: transparent; color: var(--mudo); }
+.btn.grande { min-height: 58px; font-size: 1.05rem; }
+.btn:active { filter: brightness(.9); }
+.seg { display: flex; background: var(--sup2); border: 1px solid var(--borda); border-radius: 12px; padding: 3px; gap: 3px; }
+.seg button { flex: 1; border: 0; background: transparent; border-radius: 9px; min-height: 40px; padding: 0 14px;
+  font-weight: 600; color: var(--mudo); }
+.seg button.ativo { background: var(--ouro); color: var(--ouro-ink); }
+.seg-lg button { min-height: 48px; }
+
+/* ---------- Barra inferior (uso com uma mão) ---------- */
+.barra { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid;
+  grid-template-columns: 1fr 1.5fr 1fr; gap: 10px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  background: rgba(14, 16, 20, .94); backdrop-filter: blur(10px); border-top: 1px solid var(--borda); }
+.nav-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 58px; border-radius: 16px; border: 1px solid var(--borda); background: var(--sup); font-size: .8rem; font-weight: 600; }
+.nav-btn svg { width: 24px; height: 24px; }
+.nav-btn.principal { background: var(--ouro); color: var(--ouro-ink); border-color: transparent; font-size: .95rem; }
+
+/* ---------- Camadas (telas sobrepostas) ---------- */
+.camada { position: fixed; inset: 0; display: none; }
+.camada.aberta { display: flex; }
+.tela { flex-direction: column; background: var(--bg); }
+.tela-topo { display: flex; gap: 8px; align-items: center; padding: calc(env(safe-area-inset-top) + 12px) 16px 8px; }
+.folha-wrap { align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, .6); }
+.folha { width: 100%; max-height: 92vh; overflow: auto; background: var(--sup); border-radius: 20px 20px 0 0;
+  padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--borda);
+  animation: sobe .18s ease-out; overscroll-behavior: contain; }
+@media (min-width: 640px) {
+  .folha-wrap { align-items: center; }
+  .folha { max-width: 560px; border-radius: 20px; border: 1px solid var(--borda); }
+}
+@keyframes sobe { from { transform: translateY(30px); opacity: .4; } to { transform: none; opacity: 1; } }
+.alca { width: 40px; height: 5px; border-radius: 9px; background: var(--borda); margin: 4px auto 14px; }
+.acoes { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.menu-lista { display: flex; flex-direction: column; gap: 8px; }
+.menu-lista .btn { justify-content: flex-start; }
+
+/* ---------- Formulário do item ---------- */
+.conf-topo { display: flex; gap: 14px; margin-bottom: 14px; align-items: flex-start; }
+.conf-img { width: 104px; aspect-ratio: 168 / 246; object-fit: cover; border-radius: 8px; background: var(--sup2); flex: none; }
+.lido { font-size: .85rem; color: var(--mudo); margin-top: 6px; }
+.lido b { color: var(--ouro); }
+.campo { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; min-width: 0; }
+.campo > span { font-size: .8rem; color: var(--mudo); }
+.linha2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* ---------- Busca manual ---------- */
+.busca-opcoes { display: flex; align-items: center; gap: 10px; padding: 0 16px 6px; font-size: .85rem; color: var(--mudo); }
+.busca-opcoes .seg { flex: 1; }
+.resultados { list-style: none; margin: 0; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); overflow: auto; flex: 1; min-height: 0; }
+.resultados button { width: 100%; text-align: left; background: var(--sup); border: 1px solid var(--borda);
+  border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; min-height: 56px; display: flex; flex-direction: column; justify-content: center; }
+.resultados button small { color: var(--mudo); font-size: .8rem; }
+.resultados .res-codigo { border-color: #5c4a1c; }
+
+/* ---------- Scanner ---------- */
+.scanner { background: #000; flex-direction: column; }
+.scanner video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mascara { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  padding-bottom: 210px; pointer-events: none; }
+.guia { position: relative; border: 3px solid var(--ouro); border-radius: 10px;
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .55); transition: width .2s, aspect-ratio .2s; }
+.guia.codigo { width: min(70vw, 420px); aspect-ratio: 4.5 / 1; }
+.guia.nome { width: min(90vw, 540px); aspect-ratio: 7 / 1; }
+.guia.ok { border-color: var(--ok); }
+.guia-rotulo { position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%);
+  white-space: nowrap; font-size: .82rem; background: rgba(0, 0, 0, .7); padding: 5px 12px; border-radius: 99px; color: #fff; }
+.scan-topo { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; padding: calc(env(safe-area-inset-top) + 12px) 16px 0; }
+.scan-topo .seg { background: rgba(20, 22, 28, .85); flex: 1; max-width: 260px; }
+.scan-topo .icone-btn { background: rgba(20, 22, 28, .85); }
+.scan-base { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 8px;
+  padding: 28px 16px calc(16px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, rgba(0, 0, 0, .88) 22%); }
+.preview { display: block; margin: 0 auto; max-width: 100%; height: 40px; border-radius: 4px; background: #fff; }
+.scan-status { text-align: center; color: #fff; min-height: 2.8em; margin: 0; font-size: .95rem; }
+
+/* ---------- Diálogo e toast ---------- */
+.dialogo-wrap { align-items: center; justify-content: center; background: rgba(0, 0, 0, .65); padding: 24px; z-index: 9000; }
+.dialogo { background: var(--sup); border: 1px solid var(--borda); border-radius: 18px; padding: 20px; max-width: 420px; width: 100%; }
+.dialogo h3 { margin: 0 0 8px; font-size: 1.1rem; }
+.dialogo p { color: var(--mudo); white-space: pre-line; }
+#dlg-botoes { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.toast { position: fixed; left: 16px; right: 16px; bottom: calc(var(--barra-h) + env(safe-area-inset-bottom) + 14px);
+  z-index: 10000; margin: 0 auto; max-width: 480px; background: #2b303b; color: #fff; border: 1px solid #3b4250;
+  padding: 12px 16px; border-radius: 14px; text-align: center; box-shadow: 0 8px 24px rgba(0, 0, 0, .4);
+  opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .2s, transform .2s; }
+.toast.vis { opacity: 1; transform: none; }
+.ajuda ol, .ajuda ul { padding-left: 20px; margin: 0 0 8px; }
+.ajuda li { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+
+<!-- ===================== TELA PRINCIPAL: COLEÇÃO ===================== -->
+<header class="topo">
+  <div class="topo-linha">
+    <h1>Coleção <span>Yu-Gi-Oh</span></h1>
+    <span id="rede" class="rede" hidden>offline</span>
+  </div>
+  <div class="stats">
+    <div><b id="st-total">0</b><small>cartas</small></div>
+    <div><b id="st-unicos">0</b><small>itens únicos</small></div>
+    <div><b id="st-valor">—</b><small>valor estimado</small></div>
+  </div>
+  <div class="filtros">
+    <input id="filtro" type="search" placeholder="Filtrar por nome ou código" autocomplete="off" aria-label="Filtrar">
+    <select id="ordem" aria-label="Ordenar">
+      <option value="recentes">Recentes</option>
+      <option value="nome">Nome</option>
+      <option value="qtd">Quantidade</option>
+    </select>
+  </div>
+</header>
+
+<main>
+  <ul id="lista" class="lista"></ul>
+  <div id="vazio" class="vazio" hidden></div>
+</main>
+
+<nav class="barra">
+  <button id="btn-buscar" class="nav-btn" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+    Buscar
+  </button>
+  <button id="btn-escanear" class="nav-btn principal" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+    Escanear
+  </button>
+  <button id="btn-menu" class="nav-btn" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    Menu
+  </button>
+</nav>
+
+<!-- ===================== SCANNER ===================== -->
+<section id="scanner" class="camada scanner" aria-label="Escanear carta">
+  <video id="video" playsinline muted autoplay></video>
+  <div class="mascara"><div id="guia" class="guia codigo"><span id="guia-rotulo" class="guia-rotulo"></span></div></div>
+  <div class="scan-topo">
+    <button class="icone-btn" type="button" data-fechar aria-label="Fechar scanner">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <div class="seg" id="modo-scan">
+      <button type="button" data-modo="codigo" class="ativo">Código</button>
+      <button type="button" data-modo="nome">Nome</button>
+    </div>
+    <button class="icone-btn" type="button" id="btn-lanterna" aria-label="Lanterna" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 2h8v5l-2 3v12h-4V10L8 7z"/><path d="M8 7h8"/></svg>
+    </button>
+  </div>
+  <div class="scan-base">
+    <canvas id="preview" class="preview" hidden></canvas>
+    <p id="scan-status" class="scan-status" aria-live="polite">Abrindo câmera…</p>
+    <button id="btn-capturar" class="btn primario grande" type="button">Capturar agora</button>
+    <button id="btn-scan-busca" class="btn fantasma" type="button">OCR não funcionou? Buscar manualmente</button>
+  </div>
+</section>
+
+<!-- ===================== BUSCA MANUAL ===================== -->
+<section id="busca" class="camada tela" aria-label="Buscar carta">
+  <div class="tela-topo">
+    <button class="icone-btn" type="button" data-fechar aria-label="Voltar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <input id="busca-input" type="search" placeholder="Nome da carta ou código (LOB-PT001)" autocomplete="off" enterkeyhint="search" aria-label="Buscar carta">
+  </div>
+  <div class="busca-opcoes">
+    <span>Nomes em:</span>
+    <div class="seg" id="busca-idioma">
+      <button type="button" data-lang="pt">Português</button>
+      <button type="button" data-lang="en">Inglês</button>
+    </div>
+  </div>
+  <p id="busca-status" class="dica">Digite ao menos 3 letras do nome, ou o código completo do set.</p>
+  <ul id="busca-resultados" class="resultados"></ul>
+</section>
+
+<!-- ===================== CONFIRMAR CARTA ===================== -->
+<div id="confirmar" class="camada folha-wrap"><div class="folha"><div class="alca"></div><div id="confirmar-corpo"></div></div></div>
+
+<!-- ===================== EDITAR ITEM ===================== -->
+<div id="editar" class="camada folha-wrap"><div class="folha"><div class="alca"></div><div id="editar-corpo"></div></div></div>
+
+<!-- ===================== MENU ===================== -->
+<div id="menu" class="camada folha-wrap">
+  <div class="folha">
+    <div class="alca"></div>
+    <div class="menu-lista">
+      <button class="btn" type="button" id="m-instalar" hidden>📲 Instalar app na tela inicial</button>
+      <button class="btn" type="button" id="m-exportar">⬇️ Exportar CSV (planilha)</button>
+      <button class="btn" type="button" id="m-importar">⬆️ Importar CSV</button>
+      <button class="btn" type="button" id="m-ajuda">❓ Como instalar e usar</button>
+      <button class="btn" type="button" id="m-cache">🧹 Limpar cache da API e imagens</button>
+      <button class="btn perigo" type="button" id="m-apagar">🗑️ Apagar toda a coleção</button>
+      <button class="btn fantasma" type="button" data-fechar>Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== AJUDA ===================== -->
+<div id="ajuda" class="camada folha-wrap">
+  <div class="folha ajuda">
+    <div class="alca"></div>
+    <h2>Como instalar e usar</h2>
+    <h3>Instalar na tela inicial</h3>
+    <ul>
+      <li><b>Android (Chrome):</b> toque em <b>⋮</b> → <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li>
+      <li><b>iPhone (Safari):</b> toque em <b>Compartilhar</b> (quadrado com seta) → <b>Adicionar à Tela de Início</b>.</li>
+    </ul>
+    <h3>A câmera exige HTTPS</h3>
+    <p>O navegador só libera a câmera em sites <b>https://</b> ou em <b>localhost</b>. Opções:</p>
+    <ul>
+      <li><b>GitHub Pages:</b> crie um repositório, envie este <code>index.html</code>, ative em <i>Settings → Pages</i> e abra <code>https://SEU-USUARIO.github.io/REPOSITORIO/</code>.</li>
+      <li><b>Teste local:</b> no PC, rode <code>python3 -m http.server 8000</code> na pasta e crie um túnel HTTPS com <code>cloudflared tunnel --url http://localhost:8000</code> (ou <code>npx localtunnel --port 8000</code>). Abra no celular o endereço https gerado.</li>
+      <li><b>Por USB (Android):</b> no Chrome do PC abra <code>chrome://inspect</code> → <i>Port forwarding</i> 8000 → <code>localhost:8000</code> e acesse <code>http://localhost:8000</code> no celular.</li>
+    </ul>
+    <h3>Dicas para o scanner</h3>
+    <ul>
+      <li>O código do set (ex.: <b>LOB-PT001</b>) fica logo abaixo da arte, à direita. Encaixe só ele no quadro.</li>
+      <li>Use boa luz, a lanterna (se disponível) e segure a carta reta. Cartas foil refletem: incline levemente.</li>
+      <li>O app só aceita um código quando o lê duas vezes iguais seguidas, para evitar erros. “Capturar agora” força a leitura.</li>
+      <li>No modo <b>Nome</b>, enquadre o nome no topo da carta e toque em “Capturar agora”.</li>
+      <li>Se o OCR falhar, use <b>Buscar</b>: dá para digitar o nome ou o código (ex.: <code>SDK-EN010</code>).</li>
+    </ul>
+    <h3>Seus dados</h3>
+    <p>A coleção fica salva só neste aparelho (IndexedDB). Exporte o CSV de vez em quando como backup.</p>
+    <p class="mudo">Dados e imagens das cartas: API pública do YGOPRODeck. Preços são estimativas em dólar (TCGplayer).</p>
+    <div class="acoes"><button class="btn primario" type="button" data-fechar>Entendi</button></div>
+  </div>
+</div>
+
+<!-- ===================== DIÁLOGO DE CONFIRMAÇÃO ===================== -->
+<div id="dialogo" class="camada dialogo-wrap" role="dialog" aria-modal="true">
+  <div class="dialogo"><h3 id="dlg-titulo"></h3><p id="dlg-texto"></p><div id="dlg-botoes"></div></div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<input type="file" id="arquivo-csv" accept=".csv,text/csv,text/plain" hidden>
+
+<datalist id="lista-raridades">
+  <option value="Common"><option value="Rare"><option value="Super Rare"><option value="Ultra Rare">
+  <option value="Secret Rare"><option value="Ultimate Rare"><option value="Ghost Rare"><option value="Starlight Rare">
+  <option value="Collector's Rare"><option value="Quarter Century Secret Rare"><option value="Prismatic Secret Rare">
+  <option value="Platinum Secret Rare"><option value="Gold Rare"><option value="Premium Gold Rare"><option value="Short Print">
+  <option value="Super Short Print"><option value="Parallel Rare"><option value="Starfoil Rare"><option value="Mosaic Rare">
+  <option value="Shatterfoil Rare"><option value="Duel Terminal Normal Parallel Rare">
+</datalist>
+
+<script>
+'use strict';
+
+/* ============================================================
+   CONFIGURAÇÃO E CONSTANTES
+   ============================================================ */
+const API = 'https://db.ygoprodeck.com/api/v7/';
+const CACHE_TTL = 7 * 24 * 3600 * 1000;        // respostas da API valem 7 dias
+const CACHE_TTL_NAO_ENCONTRADO = 24 * 3600 * 1000; // "não encontrado" vale 1 dia
+const INTERVALO_MIN_MS = 110;                    // ~9 req/s, bem abaixo do limite de 20 req/s
+const TESSERACT_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+
+const ESTADOS = ['NM', 'LP', 'MP', 'HP'];
+const EDICOES = ['1ª Edição', 'Unlimited', 'Limited'];
+const IDIOMAS = ['Português', 'Inglês', 'Espanhol', 'Francês', 'Alemão', 'Italiano', 'Japonês', 'Coreano'];
+
+// Sufixo de região do código do set → idioma da carta
+const REGIAO_PARA_IDIOMA = {
+  PT: 'Português', P: 'Português', EN: 'Inglês', E: 'Inglês', AE: 'Inglês',
+  SP: 'Espanhol', S: 'Espanhol', FR: 'Francês', F: 'Francês', DE: 'Alemão', G: 'Alemão', D: 'Alemão',
+  IT: 'Italiano', I: 'Italiano', JP: 'Japonês', J: 'Japonês', KR: 'Coreano', K: 'Coreano'
+};
+const REGIOES_VALIDAS = new Set(Object.keys(REGIAO_PARA_IDIOMA).concat(['TC', 'SC', 'C', 'A']));
+const IDIOMA_PARA_REGIAO = { 'Português': 'PT', 'Inglês': 'EN', 'Espanhol': 'SP', 'Francês': 'FR', 'Alemão': 'DE', 'Italiano': 'IT', 'Japonês': 'JP', 'Coreano': 'KR' };
+// Idiomas com nomes traduzidos na API do YGOPRODeck (parâmetro language)
+const IDIOMA_API = { 'Português': 'pt', 'Francês': 'fr', 'Alemão': 'de', 'Italiano': 'it', 'Inglês': '' };
+
+const COLUNAS_CSV = ['Nome', 'Código do Set', 'Raridade', 'Edição', 'Idioma', 'Estado', 'Quantidade', 'Tipo', 'Preço Unitário', 'Data de Adição', 'ID YGOPRODeck'];
+
+const PLACEHOLDER = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 88"><rect width="60" height="88" rx="5" fill="#20242e"/>' +
+  '<rect x="6" y="6" width="48" height="76" rx="3" fill="none" stroke="#3a4050" stroke-width="2"/>' +
+  '<circle cx="30" cy="44" r="10" fill="none" stroke="#3a4050" stroke-width="2"/></svg>');
+
+// Ícones SVG usados nos itens gerados por JavaScript
+const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONE = {
+  editar: svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>'),
+  lixo: svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>')
+};
+
+/* ============================================================
+   UTILITÁRIOS
+   ============================================================ */
+const $ = sel => document.querySelector(sel);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+const fmtMoeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'USD' });
+const fmtPreco = v => fmtMoeda.format(v);
+const pad2 = n => String(n).padStart(2, '0');
+
+function fmtData(ts) {
+  const d = new Date(ts);
+  return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+function parseDataBR(s) {
+  const m = String(s || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\D+(\d{1,2}):(\d{2}))?/);
+  if (m) return new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0)).getTime();
+  const t = Date.parse(s);
+  return isNaN(t) ? Date.now() : t;
+}
+// Aceita "1,23", "1.234,56" ou "1.23"
+function parseNumero(s) {
+  let t = String(s ?? '').replace(/[^\d,.\-]/g, '');
+  if (!t) return null;
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  const n = parseFloat(t);
+  return isNaN(n) ? null : n;
+}
+function debounce(fn, ms) {
+  let t;
+  return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+}
+function distancia(a, b) { // Levenshtein simples, para comparar o nome lido pelo OCR
+  let ant = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(ant[j] + 1, cur[j - 1] + 1, ant[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    ant = cur;
+  }
+  return ant[b.length];
+}
+
+let toastTimer;
+function toast(msg, ms = 2800) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('vis');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('vis'), ms);
+}
+
+// Erro com código, para mensagens amigáveis
+class AppError extends Error {
+  constructor(codigo, msg) { super(msg); this.codigo = codigo; }
+}
+function mensagemErro(e) {
+  if (e instanceof AppError) return e.message;
+  if (e && e.name === 'TypeError') return 'Sem conexão com a internet (ou a API está fora do ar). Tente de novo.';
+  return 'Ocorreu um erro inesperado: ' + (e && e.message ? e.message : e);
+}
+
+// Preferências simples (localStorage, com proteção para modo privado)
+const config = (() => {
+  let c = {};
+  try { c = JSON.parse(localStorage.getItem('ygo-config') || '{}'); } catch (e) { /* ignora */ }
+  return Object.assign({ idiomaBusca: 'pt', ordem: 'recentes' }, c);
+})();
+function salvarConfig() { try { localStorage.setItem('ygo-config', JSON.stringify(config)); } catch (e) { /* ignora */ } }
+
+/* ============================================================
+   INDEXEDDB — coleção, cache da API e cache das imagens
+   ============================================================ */
+const DB = {
+  db: null,
+  abrir() {
+    return new Promise((res, rej) => {
+      if (!('indexedDB' in window)) return rej(new Error('IndexedDB indisponível'));
+      const r = indexedDB.open('colecao-ygo', 1);
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        if (!d.objectStoreNames.contains('itens')) d.createObjectStore('itens', { keyPath: 'id' });
+        if (!d.objectStoreNames.contains('api')) d.createObjectStore('api', { keyPath: 'url' });
+        if (!d.objectStoreNames.contains('imagens')) d.createObjectStore('imagens', { keyPath: 'url' });
+      };
+      r.onsuccess = () => { this.db = r.result; res(this.db); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  _op(store, modo, fn) {
+    return new Promise((res, rej) => {
+      if (!this.db) return rej(new Error('Banco de dados não está aberto'));
+      const tx = this.db.transaction(store, modo);
+      const req = fn(tx.objectStore(store));
+      tx.oncomplete = () => res(req && 'result' in req ? req.result : undefined);
+      tx.onerror = () => rej(tx.error);
+      tx.onabort = () => rej(tx.error);
+    });
+  },
+  get(s, k) { return this._op(s, 'readonly', st => st.get(k)); },
+  put(s, v) { return this._op(s, 'readwrite', st => st.put(v)); },
+  del(s, k) { return this._op(s, 'readwrite', st => st.delete(k)); },
+  todos(s) { return this._op(s, 'readonly', st => st.getAll()); },
+  limpar(s) { return this._op(s, 'readwrite', st => st.clear()); },
+  putVarios(s, vs) { return this._op(s, 'readwrite', st => { vs.forEach(v => st.put(v)); return null; }); }
+};
+
+/* ============================================================
+   API DO YGOPRODECK — com fila (limite de taxa) e cache
+   ============================================================ */
+let ultimaReq = 0;
+let filaReq = Promise.resolve();
+// Garante um intervalo mínimo entre requisições, mesmo se várias forem disparadas juntas
+function aguardarVez() {
+  const p = filaReq.then(async () => {
+    const espera = ultimaReq + INTERVALO_MIN_MS - Date.now();
+    if (espera > 0) await sleep(espera);
+    ultimaReq = Date.now();
+  });
+  filaReq = p.catch(() => {});
+  return p;
+}
+
+async function apiGet(endpoint, params) {
+  const url = API + endpoint + '?' + new URLSearchParams(params).toString();
+  let cache = null;
+  try { cache = await DB.get('api', url); } catch (e) { /* sem cache */ }
+  if (cache) {
+    const idade = Date.now() - cache.t;
+    if (cache.erro === 'notfound' && idade < CACHE_TTL_NAO_ENCONTRADO) throw new AppError('notfound', 'Carta não encontrada.');
+    if (!cache.erro && idade < CACHE_TTL) return cache.data;
+  }
+  const temCacheValido = cache && !cache.erro;
+  if (!navigator.onLine) {
+    if (temCacheValido) return cache.data; // offline: usa o cache, mesmo antigo
+    throw new AppError('offline', 'Você está sem internet. A busca de cartas precisa de conexão (a coleção continua disponível).');
+  }
+  await aguardarVez();
+  let res;
+  try {
+    res = await fetch(url);
+  } catch (e) {
+    if (temCacheValido) return cache.data;
+    throw new AppError('offline', 'Não foi possível falar com o YGOPRODeck. Verifique sua internet.');
+  }
+  const json = await res.json().catch(() => null);
+  if (res.status === 400 || (json && json.error)) {
+    DB.put('api', { url, t: Date.now(), erro: 'notfound' }).catch(() => {});
+    throw new AppError('notfound', 'Carta não encontrada.');
+  }
+  if (res.status === 429) throw new AppError('limite', 'Muitas buscas seguidas. Aguarde alguns segundos.');
+  if (!res.ok || !json) throw new AppError('http', `A API respondeu com erro (${res.status}). Tente mais tarde.`);
+  DB.put('api', { url, t: Date.now(), data: json }).catch(() => {});
+  return json;
+}
+
+// Uma carta pelo ID, opcionalmente com nome traduzido (pt, fr, de, it)
+async function cartaPorId(id, lang) {
+  const params = { id };
+  if (lang) params.language = lang;
+  const r = await apiGet('cardinfo.php', params);
+  return r.data[0];
+}
+
+// Busca por nome parcial (sugestões)
+async function buscarNome(texto, lang, num = 20) {
+  const params = { fname: texto, num, offset: 0 };
+  if (lang) params.language = lang;
+  const r = await apiGet('cardinfo.php', params);
+  return { cartas: r.data || [], total: r.meta ? r.meta.total_rows : (r.data || []).length };
+}
+
+/* ---------- Códigos de set ---------- */
+// "LOB-PT001" → { prefixo: 'LOB', regiao: 'PT', numero: '001' }
+function parseCodigo(codigo) {
+  const m = String(codigo || '').toUpperCase().trim().match(/^([A-Z0-9]{2,5})-([A-Z]{0,2})(\d{3})$/);
+  return m ? { prefixo: m[1], regiao: m[2], numero: m[3] } : null;
+}
+// A base do YGOPRODeck usa códigos em inglês; tentamos variações do código lido
+function variantesCodigo(codigo) {
+  const p = parseCodigo(codigo);
+  if (!p) return [codigo];
+  return [...new Set([codigo.toUpperCase(), `${p.prefixo}-EN${p.numero}`, `${p.prefixo}-${p.numero}`, `${p.prefixo}-E${p.numero}`])];
+}
+// Troca a região do código conforme o idioma escolhido (LOB-EN001 + Português → LOB-PT001)
+function ajustarRegiao(codigo, idioma) {
+  const p = parseCodigo(codigo);
+  const reg = IDIOMA_PARA_REGIAO[idioma];
+  if (!p || !p.regiao || p.regiao.length === 1 || !reg) return codigo;
+  return `${p.prefixo}-${reg}${p.numero}`;
+}
+// Código digitado pelo usuário na busca (precisa do hífen)
+function codigoDigitado(q) {
+  const t = q.toUpperCase().replace(/\s+/g, '');
+  const p = parseCodigo(t);
+  return p && /[A-Z]/.test(p.prefixo) && (!p.regiao || REGIOES_VALIDAS.has(p.regiao)) ? t : null;
+}
+
+async function buscarPorCodigo(codigo) {
+  for (const v of variantesCodigo(codigo)) {
+    try {
+      const r = await apiGet('cardsetsinfo.php', { setcode: v });
+      const info = Array.isArray(r) ? r[0] : r;
+      if (info && info.id) {
+        const card = await cartaPorId(info.id);
+        return { card, codigoEncontrado: v };
+      }
+    } catch (e) {
+      if (e.codigo !== 'notfound') throw e;
+    }
+  }
+  throw new AppError('notfound', `Nenhuma carta com o código ${codigo} na base do YGOPRODeck.`);
+}
+
+function precoDe(card, set) {
+  const ps = set ? parseFloat(set.set_price) : 0;
+  if (ps > 0) return Math.round(ps * 100) / 100;
+  const pt = parseFloat(card && card.card_prices && card.card_prices[0] && card.card_prices[0].tcgplayer_price);
+  return pt > 0 ? pt : null;
+}
+
+/* ============================================================
+   IMAGENS — só a miniatura pequena (cards_small), só quando aparece na tela.
+   O servidor de imagens não libera CORS, então não dá para salvar o arquivo
+   no IndexedDB; o navegador guarda no cache HTTP (31 dias) e o sw.js opcional
+   guarda para uso offline.
+   ============================================================ */
+const urlsImagem = new Map(); // miniaturas já carregadas nesta sessão
+async function obterImagem(url) {
+  if (!url) return PLACEHOLDER;
+  if (urlsImagem.has(url)) return urlsImagem.get(url);
+  await aguardarVez(); // respeita o mesmo limite de taxa da API
+  urlsImagem.set(url, url);
+  return url;
+}
+// Carrega miniaturas só quando aparecem na tela
+const observadorThumbs = 'IntersectionObserver' in window ? new IntersectionObserver(entradas => {
+  entradas.forEach(en => {
+    if (!en.isIntersecting) return;
+    const img = en.target;
+    observadorThumbs.unobserve(img);
+    obterImagem(img.dataset.src).then(u => { img.src = u; });
+  });
+}, { rootMargin: '200px' }) : null;
+function observarThumbs(raiz) {
+  raiz.querySelectorAll('img[data-src]').forEach(img => {
+    if (!img.dataset.src || urlsImagem.has(img.dataset.src)) return;
+    if (observadorThumbs) observadorThumbs.observe(img);
+    else obterImagem(img.dataset.src).then(u => { img.src = u; });
+  });
+}
+function srcInicial(url) { return (url && urlsImagem.get(url)) || PLACEHOLDER; }
+
+/* ============================================================
+   CAMADAS (telas sobrepostas) + botão "voltar" do Android
+   ============================================================ */
+const camadas = [];
+let ignorarPop = 0;
+const camadaAberta = el => camadas.includes(el);
+
+function abrirCamada(el) {
+  if (camadaAberta(el)) return;
+  el.classList.add('aberta');
+  camadas.push(el);
+  el.style.zIndex = 100 + camadas.length;
+  history.pushState({ camada: el.id }, '');
+}
+// Fecha uma ou mais camadas de uma vez (um único history.go)
+function fecharCamadas(...els) {
+  const abertas = els.filter(camadaAberta);
+  if (!abertas.length) return;
+  abertas.forEach(el => { camadas.splice(camadas.indexOf(el), 1); el.classList.remove('aberta'); });
+  ignorarPop++;
+  history.go(-abertas.length);
+  abertas.forEach(el => el.dispatchEvent(new Event('fechada')));
+}
+window.addEventListener('popstate', () => {
+  if (ignorarPop > 0) { ignorarPop--; return; }
+  const el = camadas.pop();
+  if (el) { el.classList.remove('aberta'); el.dispatchEvent(new Event('fechada')); }
+});
+// Botões "fechar" e toque fora da folha
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-fechar]');
+  if (b) { fecharCamadas(b.closest('.camada')); return; }
+  if (e.target.classList.contains('folha-wrap')) fecharCamadas(e.target);
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if ($('#dialogo').classList.contains('aberta')) return;
+  if (camadas.length) fecharCamadas(camadas[camadas.length - 1]);
+});
+
+// Diálogo de confirmação próprio (não usa histórico, para evitar conflitos)
+function dialogo(titulo, texto, botoes) {
+  return new Promise(resolve => {
+    const dlg = $('#dialogo');
+    $('#dlg-titulo').textContent = titulo;
+    $('#dlg-texto').textContent = texto;
+    const cont = $('#dlg-botoes');
+    cont.innerHTML = '';
+    const fechar = valor => { dlg.classList.remove('aberta'); dlg.onclick = null; resolve(valor); };
+    botoes.forEach(b => {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'btn ' + (b.classe || '');
+      el.textContent = b.rotulo;
+      el.onclick = () => fechar(b.valor);
+      cont.appendChild(el);
+    });
+    dlg.onclick = e => { if (e.target === dlg) fechar(null); };
+    dlg.classList.add('aberta');
+  });
+}
+
+/* ============================================================
+   COLEÇÃO — estado, persistência e renderização
+   ============================================================ */
+let colecao = [];
+const lista = $('#lista');
+
+// Itens iguais (mesmo código, raridade, estado, edição e idioma) somam quantidade
+function chave(i) {
+  return [i.setCode || i.name, i.rarity, i.condition, i.edition, i.language].map(norm).join('|');
+}
+
+async function persistir(item) {
+  try { await DB.put('itens', item); }
+  catch (e) { toast('Não foi possível salvar no aparelho: ' + e.message, 5000); }
+}
+
+async function adicionarCarta(dados) {
+  const k = chave(dados);
+  const existente = colecao.find(i => chave(i) === k);
+  if (existente) {
+    existente.qty += dados.qty;
+    existente.updatedAt = Date.now();
+    if (dados.price != null) existente.price = dados.price;
+    await persistir(existente);
+    toast(`+${dados.qty} ${existente.name} (agora ${existente.qty})`);
+  } else {
+    const agora = Date.now();
+    const item = Object.assign({ id: uid(), addedAt: agora, updatedAt: agora }, dados);
+    colecao.push(item);
+    await persistir(item);
+    toast(`${item.name} adicionada à coleção`);
+  }
+  navigator.vibrate && navigator.vibrate(40);
+  render();
+}
+
+async function removerItem(id) {
+  colecao = colecao.filter(i => i.id !== id);
+  try { await DB.del('itens', id); } catch (e) { toast('Erro ao remover: ' + e.message); }
+  render();
+}
+
+async function pedirRemocao(item) {
+  const ok = await dialogo('Remover item?', `${item.name}\n${item.setCode || ''} · ${item.rarity || ''} · ${item.condition}\nQuantidade: ${item.qty}`,
+    [{ rotulo: 'Remover', valor: true, classe: 'perigo' }, { rotulo: 'Cancelar', valor: false, classe: 'fantasma' }]);
+  if (ok) { await removerItem(item.id); toast('Item removido'); }
+  return ok;
+}
+
+async function alterarQtd(item, delta, li) {
+  if (item.qty + delta < 1) { await pedirRemocao(item); return; }
+  item.qty += delta;
+  item.updatedAt = Date.now();
+  await persistir(item);
+  // Atualização parcial, sem redesenhar a lista inteira
+  const q = li && li.querySelector('.qtd');
+  if (q) q.textContent = item.qty;
+  atualizarStats();
+}
+
+function atualizarStats() {
+  const total = colecao.reduce((s, i) => s + i.qty, 0);
+  const comPreco = colecao.filter(i => i.price != null);
+  const valor = comPreco.reduce((s, i) => s + i.price * i.qty, 0);
+  $('#st-total').textContent = total.toLocaleString('pt-BR');
+  $('#st-unicos').textContent = colecao.length.toLocaleString('pt-BR');
+  $('#st-valor').textContent = comPreco.length ? fmtPreco(valor) : '—';
+}
+
+function itemHTML(i) {
+  return `<li class="item" data-id="${esc(i.id)}">
+    <img class="thumb" src="${esc(srcInicial(i.imageUrl))}" data-src="${esc(i.imageUrl || '')}" alt="" width="60" height="88">
+    <div class="item-info">
+      <div class="item-nome">${esc(i.name)}</div>
+      <div class="item-sub">${esc(i.setCode || 'sem código')} · ${esc(i.rarity || 'raridade ?')}</div>
+      <div class="chips">
+        <span class="chip est-${esc(i.condition)}">${esc(i.condition)}</span>
+        <span class="chip">${esc(i.language)}</span>
+        <span class="chip">${esc(i.edition)}</span>
+        ${i.price != null ? `<span class="chip preco">${fmtPreco(i.price)}</span>` : ''}
+      </div>
+      <div class="item-acoes">
+        <div class="stepper">
+          <button type="button" data-acao="menos" aria-label="Diminuir quantidade">−</button>
+          <span class="qtd">${i.qty}</span>
+          <button type="button" data-acao="mais" aria-label="Aumentar quantidade">+</button>
+        </div>
+        <button type="button" class="icone-btn" data-acao="editar" aria-label="Editar">${ICONE.editar}</button>
+        <button type="button" class="icone-btn perigo" data-acao="remover" aria-label="Remover">${ICONE.lixo}</button>
+      </div>
+    </div>
+  </li>`;
+}
+
+function render() {
+  const f = norm($('#filtro').value);
+  const ordem = $('#ordem').value;
+  let arr = colecao.filter(i => !f || norm(i.name).includes(f) || norm(i.setCode).includes(f));
+  if (ordem === 'nome') arr.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  else if (ordem === 'qtd') arr.sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name, 'pt-BR'));
+  else arr.sort((a, b) => b.addedAt - a.addedAt);
+
+  lista.innerHTML = arr.map(itemHTML).join('');
+  observarThumbs(lista);
+
+  const vazio = $('#vazio');
+  if (!colecao.length) {
+    vazio.innerHTML = '<b>Sua coleção está vazia</b>Toque em <b>Escanear</b> para ler o código do set pela câmera, ou em <b>Buscar</b> para procurar pelo nome.';
+    vazio.hidden = false;
+  } else if (!arr.length) {
+    vazio.innerHTML = '<b>Nada encontrado</b>Nenhum item corresponde ao filtro.';
+    vazio.hidden = false;
+  } else vazio.hidden = true;
+  atualizarStats();
+}
+
+// Ações dos itens (delegação de eventos)
+lista.addEventListener('click', e => {
+  const b = e.target.closest('[data-acao]');
+  if (!b) return;
+  const li = b.closest('.item');
+  const item = colecao.find(i => i.id === li.dataset.id);
+  if (!item) return;
+  const acao = b.dataset.acao;
+  if (acao === 'mais') alterarQtd(item, 1, li);
+  else if (acao === 'menos') alterarQtd(item, -1, li);
+  else if (acao === 'editar') abrirEdicao(item.id);
+  else if (acao === 'remover') pedirRemocao(item);
+});
+$('#filtro').addEventListener('input', debounce(render, 150));
+$('#ordem').addEventListener('change', () => { config.ordem = $('#ordem').value; salvarConfig(); render(); });
+
+/* ============================================================
+   FORMULÁRIO DE ITEM (usado na confirmação e na edição)
+   ============================================================ */
+const opcoes = (lista, sel) => lista.map(v => `<option ${v === sel ? 'selected' : ''}>${esc(v)}</option>`).join('');
+
+function formItemHTML(p, v, conjuntos, idxSel) {
+  const selectSet = conjuntos.length ? `
+    <label class="campo"><span>Coleção / raridade (${conjuntos.length} impressões)</span>
+      <select id="${p}-set">
+        <option value="">— Preencher manualmente —</option>
+        ${conjuntos.map((s, i) => `<option value="${i}" ${i === idxSel ? 'selected' : ''}>${esc(s.set_code)} · ${esc(s.set_rarity)} — ${esc(s.set_name)}</option>`).join('')}
+      </select>
+    </label>` : '';
+  return `<div class="form">
+    <label class="campo"><span>Nome</span><input id="${p}-nome" value="${esc(v.name)}" autocomplete="off"></label>
+    ${selectSet}
+    <div class="linha2">
+      <label class="campo"><span>Código do set</span><input id="${p}-codigo" value="${esc(v.setCode)}" placeholder="LOB-PT001" autocapitalize="characters" autocomplete="off"></label>
+      <label class="campo"><span>Raridade</span><input id="${p}-raridade" value="${esc(v.rarity)}" list="lista-raridades" autocomplete="off"></label>
+    </div>
+    <div class="campo"><span>Estado</span>
+      <div class="seg seg-lg" id="${p}-estado">${ESTADOS.map(e => `<button type="button" data-v="${e}" class="${e === v.condition ? 'ativo' : ''}">${e}</button>`).join('')}</div>
+    </div>
+    <div class="linha2">
+      <label class="campo"><span>Idioma</span><select id="${p}-idioma">${opcoes(IDIOMAS, v.language)}</select></label>
+      <label class="campo"><span>Edição</span><select id="${p}-edicao">${opcoes(EDICOES, v.edition)}</select></label>
+    </div>
+    <div class="linha2">
+      <div class="campo"><span>Quantidade</span>
+        <div class="stepper"><button type="button" data-passo="-1" aria-label="Menos">−</button><input id="${p}-qtd" type="number" inputmode="numeric" min="1" value="${v.qty}"><button type="button" data-passo="1" aria-label="Mais">+</button></div>
+      </div>
+      <label class="campo"><span>Preço unit. (US$)</span><input id="${p}-preco" type="number" inputmode="decimal" step="0.01" min="0" value="${v.price ?? ''}" placeholder="—"></label>
+    </div>
+  </div>`;
+}
+
+function ligarForm(p, raiz) {
+  raiz.querySelector(`#${p}-estado`).addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    raiz.querySelectorAll(`#${p}-estado button`).forEach(x => x.classList.toggle('ativo', x === b));
+  });
+  raiz.querySelectorAll('[data-passo]').forEach(b => b.addEventListener('click', () => {
+    const inp = raiz.querySelector(`#${p}-qtd`);
+    inp.value = Math.max(1, (parseInt(inp.value, 10) || 1) + parseInt(b.dataset.passo, 10));
+  }));
+  raiz.querySelector(`#${p}-codigo`).addEventListener('blur', e => { e.target.value = e.target.value.toUpperCase().trim(); });
+}
+
+function lerForm(p) {
+  const ativo = document.querySelector(`#${p}-estado button.ativo`);
+  const preco = parseNumero($(`#${p}-preco`).value);
+  return {
+    name: $(`#${p}-nome`).value.trim(),
+    setCode: $(`#${p}-codigo`).value.toUpperCase().trim(),
+    rarity: $(`#${p}-raridade`).value.trim(),
+    condition: ativo ? ativo.dataset.v : 'NM',
+    language: $(`#${p}-idioma`).value,
+    edition: $(`#${p}-edicao`).value,
+    qty: Math.max(1, parseInt($(`#${p}-qtd`).value, 10) || 1),
+    price: preco != null && preco >= 0 ? Math.round(preco * 100) / 100 : null
+  };
+}
+
+/* ============================================================
+   TELA DE CONFIRMAÇÃO
+   ============================================================ */
+let ctxConf = null;
+const confirmarEl = $('#confirmar');
+
+/**
+ * Mostra a carta encontrada para o usuário aprovar.
+ * opts: { codigo (lido/digitado), codigoEncontrado (código na base), origem: 'scan'|'busca', idiomaNome }
+ */
+function abrirConfirmacao(card, opts = {}) {
+  const conjuntos = card.card_sets || [];
+  const reg = opts.codigo ? (parseCodigo(opts.codigo) || {}).regiao : null;
+  const idioma = REGIAO_PARA_IDIOMA[reg] || (opts.idiomaNome === 'pt' ? 'Português' : (opts.codigo ? 'Português' : 'Inglês'));
+
+  // Pré-seleciona a impressão que corresponde ao código encontrado
+  let idx = -1;
+  if (opts.codigoEncontrado) idx = conjuntos.findIndex(s => s.set_code.toUpperCase() === opts.codigoEncontrado.toUpperCase());
+  const set = conjuntos[idx];
+
+  ctxConf = { card, conjuntos, origem: opts.origem, nomeEditado: false, idiomaDoNome: opts.idiomaNome === 'pt' ? 'Português' : 'Inglês' };
+  const valores = {
+    name: card.name,
+    setCode: opts.codigo ? opts.codigo.toUpperCase() : (set ? ajustarRegiao(set.set_code, idioma) : ''),
+    rarity: set ? set.set_rarity : '',
+    condition: 'NM',
+    language: idioma,
+    edition: 'Unlimited',
+    qty: 1,
+    price: precoDe(card, set)
+  };
+  const imgUrl = card.card_images && card.card_images[0] ? card.card_images[0].image_url_small : '';
+  const corpo = $('#confirmar-corpo');
+  corpo.innerHTML = `
+    <div class="conf-topo">
+      <img id="c-img" class="conf-img" src="${esc(srcInicial(imgUrl))}" alt="">
+      <div>
+        <h2>${esc(card.name)}</h2>
+        <p class="mudo">${esc(card.type || '')}</p>
+        ${opts.codigo ? `<p class="lido">Código lido: <b>${esc(opts.codigo)}</b></p>` : ''}
+        ${valores.price != null ? `<p class="lido">Preço estimado: <b>${fmtPreco(valores.price)}</b></p>` : ''}
+      </div>
+    </div>
+    ${formItemHTML('c', valores, conjuntos, idx)}
+    <div class="acoes">
+      ${opts.origem === 'scan'
+        ? `<button type="button" class="btn primario grande" id="c-add-prox">✓ Adicionar e escanear próxima</button>
+           <button type="button" class="btn" id="c-add">Adicionar e sair do scanner</button>`
+        : `<button type="button" class="btn primario grande" id="c-add">✓ Adicionar à coleção</button>`}
+      <button type="button" class="btn fantasma" id="c-cancelar">${opts.origem === 'scan' ? 'Não é esta carta — escanear de novo' : 'Cancelar'}</button>
+    </div>`;
+  ligarForm('c', corpo);
+  obterImagem(imgUrl).then(u => { const im = $('#c-img'); if (im) im.src = u; });
+
+  $('#c-nome').addEventListener('input', () => { ctxConf.nomeEditado = true; });
+  const selSet = $('#c-set');
+  if (selSet) selSet.addEventListener('change', () => {
+    const s = conjuntos[selSet.value];
+    if (!s) return;
+    $('#c-codigo').value = ajustarRegiao(s.set_code, $('#c-idioma').value);
+    $('#c-raridade').value = s.set_rarity;
+    const pr = precoDe(card, s);
+    $('#c-preco').value = pr ?? '';
+  });
+  $('#c-idioma').addEventListener('change', e => {
+    $('#c-codigo').value = ajustarRegiao($('#c-codigo').value, e.target.value);
+    atualizarNomeIdioma(e.target.value);
+  });
+  $('#c-add').addEventListener('click', () => confirmarAdicao(false));
+  const prox = $('#c-add-prox');
+  if (prox) prox.addEventListener('click', () => confirmarAdicao(true));
+  $('#c-cancelar').addEventListener('click', () => fecharCamadas(confirmarEl));
+
+  abrirCamada(confirmarEl);
+  if (idioma !== ctxConf.idiomaDoNome) atualizarNomeIdioma(idioma);
+}
+
+// Busca o nome traduzido da carta (quando a API tiver a tradução)
+async function atualizarNomeIdioma(idioma) {
+  const ctx = ctxConf;
+  if (!ctx || ctx.nomeEditado || !(idioma in IDIOMA_API)) return;
+  try {
+    const c = await cartaPorId(ctx.card.id, IDIOMA_API[idioma]);
+    if (ctx === ctxConf && !ctx.nomeEditado && c && c.name) {
+      $('#c-nome').value = c.name;
+      ctx.idiomaDoNome = idioma;
+    }
+  } catch (e) { /* sem tradução: mantém o nome atual */ }
+}
+
+async function confirmarAdicao(escanearProxima) {
+  const v = lerForm('c');
+  if (!v.name) { toast('Informe o nome da carta.'); return; }
+  const { card, conjuntos } = ctxConf;
+  const selSet = $('#c-set');
+  const set = selSet ? conjuntos[selSet.value] : null;
+  await adicionarCarta(Object.assign(v, {
+    cardId: card.id,
+    type: card.type || '',
+    setName: set ? set.set_name : '',
+    imageUrl: card.card_images && card.card_images[0] ? card.card_images[0].image_url_small : ''
+  }));
+  if (escanearProxima) fecharCamadas(confirmarEl); // volta ao scanner (retoma sozinho)
+  else fecharCamadas(confirmarEl, scannerEl, buscaEl);
+}
+
+// Quando a confirmação fecha com o scanner aberto, volta a escanear
+confirmarEl.addEventListener('fechada', () => {
+  ctxConf = null;
+  if (camadaAberta(scannerEl)) retomarScanner();
+});
+
+/* ============================================================
+   EDIÇÃO DE ITEM
+   ============================================================ */
+const editarEl = $('#editar');
+function abrirEdicao(id) {
+  const it = colecao.find(i => i.id === id);
+  if (!it) return;
+  const corpo = $('#editar-corpo');
+  corpo.innerHTML = `
+    <div class="conf-topo">
+      <img class="conf-img" src="${esc(srcInicial(it.imageUrl))}" id="e-img" alt="">
+      <div>
+        <h2>Editar item</h2>
+        <p class="mudo">${esc(it.type || '')}</p>
+        <p class="lido">Adicionado em ${fmtData(it.addedAt)}</p>
+      </div>
+    </div>
+    ${formItemHTML('e', it, [], -1)}
+    <div class="acoes">
+      <button type="button" class="btn primario grande" id="e-salvar">Salvar alterações</button>
+      <button type="button" class="btn perigo" id="e-remover">Remover da coleção</button>
+      <button type="button" class="btn fantasma" data-fechar>Cancelar</button>
+    </div>`;
+  ligarForm('e', corpo);
+  obterImagem(it.imageUrl).then(u => { const im = $('#e-img'); if (im) im.src = u; });
+
+  $('#e-salvar').addEventListener('click', async () => {
+    const v = lerForm('e');
+    if (!v.name) { toast('Informe o nome da carta.'); return; }
+    Object.assign(it, v, { updatedAt: Date.now() });
+    // Se a edição deixou o item igual a outro, junta os dois
+    const outro = colecao.find(i => i !== it && chave(i) === chave(it));
+    if (outro) {
+      outro.qty += it.qty;
+      outro.updatedAt = Date.now();
+      await persistir(outro);
+      await removerItem(it.id);
+      toast('Item mesclado com outro igual da coleção');
+    } else {
+      await persistir(it);
+      toast('Alterações salvas');
+    }
+    fecharCamadas(editarEl);
+    render();
+  });
+  $('#e-remover').addEventListener('click', async () => {
+    if (await pedirRemocao(it)) fecharCamadas(editarEl);
+  });
+  abrirCamada(editarEl);
+}
+
+/* ============================================================
+   BUSCA MANUAL (com sugestões enquanto digita)
+   ============================================================ */
+const buscaEl = $('#busca');
+const buscaInput = $('#busca-input');
+const buscaRes = $('#busca-resultados');
+const buscaStatus = $('#busca-status');
+let seqBusca = 0;
+let resultadosBusca = [];
+
+function abrirBusca(texto = '') {
+  abrirCamada(buscaEl);
+  buscaInput.value = texto;
+  marcarIdiomaBusca();
+  executarBusca();
+  setTimeout(() => buscaInput.focus(), 60);
+}
+function marcarIdiomaBusca() {
+  document.querySelectorAll('#busca-idioma button').forEach(b => b.classList.toggle('ativo', b.dataset.lang === config.idiomaBusca));
+}
+$('#busca-idioma').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  config.idiomaBusca = b.dataset.lang;
+  salvarConfig();
+  marcarIdiomaBusca();
+  executarBusca();
+});
+
+async function executarBusca() {
+  const q = buscaInput.value.trim();
+  const seq = ++seqBusca;
+  const cod = codigoDigitado(q);
+  let html = cod ? `<li><button type="button" class="res-codigo" data-codigo="${esc(cod)}"><b>🔎 Buscar pelo código ${esc(cod)}</b><small>Procura a impressão exata na base do YGOPRODeck</small></button></li>` : '';
+  if (q.length < 3 || cod) {
+    resultadosBusca = [];
+    buscaRes.innerHTML = html;
+    buscaStatus.textContent = cod ? 'Toque para buscar pelo código.' : 'Digite ao menos 3 letras do nome, ou o código completo do set.';
+    return;
+  }
+  buscaStatus.textContent = 'Buscando…';
+  try {
+    const { cartas, total } = await buscarNome(q, config.idiomaBusca === 'pt' ? 'pt' : '');
+    if (seq !== seqBusca) return; // resposta antiga: ignora
+    resultadosBusca = cartas;
+    html += cartas.map((c, i) => `<li><button type="button" data-i="${i}"><b>${esc(c.name)}</b><small>${esc(c.type || '')}${c.atk != null ? ` · ATK ${c.atk}${c.def != null ? ' / DEF ' + c.def : ''}` : ''}</small></button></li>`).join('');
+    buscaStatus.textContent = total > cartas.length ? `Mostrando ${cartas.length} de ${total}. Digite mais para refinar.` : `${cartas.length} resultado(s).`;
+  } catch (e) {
+    if (seq !== seqBusca) return;
+    resultadosBusca = [];
+    buscaStatus.textContent = e.codigo === 'notfound'
+      ? 'Nenhuma carta encontrada. Confira a grafia ou troque o idioma dos nomes acima.'
+      : mensagemErro(e);
+  }
+  buscaRes.innerHTML = html;
+}
+buscaInput.addEventListener('input', debounce(executarBusca, 350));
+buscaInput.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const primeiro = buscaRes.querySelector('button');
+  if (primeiro) primeiro.click();
+});
+buscaRes.addEventListener('click', async e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  buscaInput.blur();
+  if (b.dataset.codigo) {
+    const cod = b.dataset.codigo;
+    buscaStatus.textContent = `Buscando ${cod}…`;
+    try {
+      const r = await buscarPorCodigo(cod);
+      buscaStatus.textContent = '';
+      abrirConfirmacao(r.card, { codigo: cod, codigoEncontrado: r.codigoEncontrado, origem: 'busca' });
+    } catch (err) { buscaStatus.textContent = mensagemErro(err); }
+    return;
+  }
+  const card = resultadosBusca[b.dataset.i];
+  if (card) abrirConfirmacao(card, { origem: 'busca', idiomaNome: config.idiomaBusca });
+});
+
+/* ============================================================
+   SCANNER — câmera + pré-processamento + OCR (Tesseract.js)
+   ============================================================ */
+const scannerEl = $('#scanner');
+const video = $('#video');
+const guia = $('#guia');
+const scan = {
+  stream: null, track: null, worker: null, carregando: null,
+  ativo: false, pausado: false, ocupado: false,
+  modo: 'codigo', paramsModo: null, ultimo: '', tentativa: 0, loopId: 0,
+  falhas: new Set(), lanterna: false
+};
+const setStatus = t => { $('#scan-status').textContent = t; };
+const instrucao = () => scan.modo === 'codigo'
+  ? 'Aponte para o código do set. A leitura é automática.'
+  : 'Enquadre o nome da carta e toque em “Capturar agora”.';
+
+function atualizarGuia() {
+  guia.className = 'guia ' + scan.modo;
+  $('#guia-rotulo').textContent = scan.modo === 'codigo'
+    ? 'Código do set (ex.: LOB-PT001) — abaixo da arte'
+    : 'Nome da carta (topo)';
+  document.querySelectorAll('#modo-scan button').forEach(b => b.classList.toggle('ativo', b.dataset.modo === scan.modo));
+}
+
+function carregarScript(url) {
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = url;
+    s.onload = res;
+    s.onerror = () => rej(new Error('falha ao carregar ' + url));
+    document.head.appendChild(s);
+  });
+}
+
+// Carrega o Tesseract.js só quando o scanner é usado pela primeira vez
+function garantirWorker() {
+  if (scan.worker) return Promise.resolve(scan.worker);
+  if (!scan.carregando) {
+    scan.carregando = (async () => {
+      if (!window.Tesseract) await carregarScript(TESSERACT_URL);
+      const w = await Tesseract.createWorker('eng', 1, {
+        logger: m => {
+          if (!scan.ativo && camadaAberta(scannerEl) && m.progress != null && /load|init/i.test(m.status || ''))
+            setStatus(`Preparando OCR… ${Math.round(m.progress * 100)}%`);
+        }
+      });
+      scan.worker = w;
+      scan.paramsModo = null;
+      return w;
+    })().catch(() => {
+      scan.carregando = null;
+      throw new AppError('ocr', 'Não foi possível carregar o OCR (Tesseract.js). Na primeira vez é preciso internet para baixar os arquivos. Use a busca manual.');
+    });
+  }
+  return scan.carregando;
+}
+
+async function aplicarParametrosOCR() {
+  if (scan.paramsModo === scan.modo) return;
+  await scan.worker.setParameters(scan.modo === 'codigo'
+    ? { tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-', tessedit_pageseg_mode: '7' }
+    : { tessedit_char_whitelist: '', tessedit_pageseg_mode: '7' });
+  scan.paramsModo = scan.modo;
+}
+
+function erroCamera(e) {
+  switch (e && e.name) {
+    case 'NotAllowedError':
+    case 'SecurityError':
+      return 'Permissão da câmera negada. Libere a câmera nas configurações do site (ícone do cadeado na barra de endereço) e abra o scanner de novo.';
+    case 'NotFoundError':
+    case 'OverconstrainedError':
+      return 'Nenhuma câmera encontrada neste aparelho. Use a busca manual.';
+    case 'NotReadableError':
+      return 'A câmera está sendo usada por outro app. Feche-o e tente de novo.';
+    default:
+      return 'Não foi possível abrir a câmera: ' + (e && e.message ? e.message : e);
+  }
+}
+
+async function abrirScanner() {
+  abrirCamada(scannerEl);
+  scan.ultimo = '';
+  scan.pausado = false;
+  atualizarGuia();
+  $('#preview').hidden = true;
+  setStatus('Abrindo câmera…');
+
+  if (!window.isSecureContext) {
+    setStatus('A câmera só funciona em HTTPS ou localhost. Veja “Como instalar e usar” no menu. Enquanto isso, use a busca manual.');
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    setStatus('Este navegador não permite acesso à câmera. Use a busca manual.');
+    return;
+  }
+  const promOCR = garantirWorker().catch(e => e); // baixa o OCR em paralelo com a câmera
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+    });
+    if (!camadaAberta(scannerEl)) { stream.getTracks().forEach(t => t.stop()); return; }
+    scan.stream = stream;
+    scan.track = stream.getVideoTracks()[0];
+    video.srcObject = stream;
+    await video.play().catch(() => {});
+    configurarCamera();
+  } catch (e) {
+    setStatus(erroCamera(e));
+    return;
+  }
+  setStatus('Preparando OCR…');
+  const r = await promOCR;
+  if (!camadaAberta(scannerEl)) return;
+  if (r instanceof Error) { setStatus(mensagemErro(r)); return; }
+  scan.ativo = true;
+  setStatus(instrucao());
+  loopScanner();
+}
+
+// Foco contínuo e lanterna, quando o aparelho suportar
+function configurarCamera() {
+  const btn = $('#btn-lanterna');
+  btn.hidden = true;
+  scan.lanterna = false;
+  btn.classList.remove('ligado');
+  if (!scan.track || !scan.track.getCapabilities) return;
+  const cap = scan.track.getCapabilities();
+  if (cap.focusMode && cap.focusMode.includes('continuous'))
+    scan.track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+  if (cap.torch) btn.hidden = false;
+}
+$('#btn-lanterna').addEventListener('click', async () => {
+  if (!scan.track) return;
+  try {
+    scan.lanterna = !scan.lanterna;
+    await scan.track.applyConstraints({ advanced: [{ torch: scan.lanterna }] });
+    $('#btn-lanterna').classList.toggle('ligado', scan.lanterna);
+  } catch (e) { toast('Não foi possível controlar a lanterna.'); }
+});
+
+function pararCamera() {
+  scan.ativo = false;
+  scan.loopId++;
+  if (scan.stream) scan.stream.getTracks().forEach(t => t.stop());
+  scan.stream = scan.track = null;
+  video.srcObject = null;
+}
+scannerEl.addEventListener('fechada', pararCamera);
+
+function retomarScanner() {
+  scan.pausado = false;
+  scan.ultimo = '';
+  guia.classList.remove('ok');
+  if (scan.ativo) setStatus(scan.modo === 'codigo' ? 'Pronto! Aponte para o próximo código.' : instrucao());
+}
+
+// No modo "código" lê sozinho em intervalos; no modo "nome" só no botão (economiza requisições)
+async function loopScanner() {
+  const id = ++scan.loopId;
+  while (scan.ativo && id === scan.loopId) {
+    if (scan.modo === 'codigo' && !scan.pausado && !scan.ocupado) await capturarEProcessar(false);
+    await sleep(450);
+  }
+}
+
+/* ---------- Recorte da área do quadro-guia ---------- */
+// O vídeo usa object-fit: cover, então convertemos as coordenadas da tela para pixels do vídeo
+function recortarQuadro() {
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw || !vh) return null;
+  const cont = video.getBoundingClientRect();
+  const g = guia.getBoundingClientRect();
+  const escala = Math.max(cont.width / vw, cont.height / vh);
+  const ox = cont.left + (cont.width - vw * escala) / 2;
+  const oy = cont.top + (cont.height - vh * escala) / 2;
+  let sx = (g.left - ox) / escala, sy = (g.top - oy) / escala;
+  let sw = g.width / escala, sh = g.height / escala;
+  sx = Math.max(0, sx); sy = Math.max(0, sy);
+  sw = Math.min(vw - sx, sw); sh = Math.min(vh - sy, sh);
+  if (sw < 10 || sh < 5) return null;
+  const c = document.createElement('canvas');
+  c.width = Math.round(sw);
+  c.height = Math.round(sh);
+  c.getContext('2d').drawImage(video, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  return c;
+}
+
+/* ---------- Pré-processamento ---------- */
+// Escala de cinza → estica o contraste → (opcional) binariza com Otsu.
+// Inverte automaticamente se o texto for claro sobre fundo escuro.
+function preprocessar(src, binarizar) {
+  const alvoH = scan.modo === 'codigo' ? 110 : 90; // altura ideal do recorte para o Tesseract
+  const fator = Math.min(4, Math.max(1, alvoH / src.height));
+  const w = Math.round(src.width * fator), h = Math.round(src.height * fator);
+  const margem = 16;
+  const c = document.createElement('canvas');
+  c.width = w + margem * 2;
+  c.height = h + margem * 2;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.drawImage(src, 0, 0, src.width, src.height, margem, margem, w, h);
+
+  const img = ctx.getImageData(margem, margem, w, h);
+  const d = img.data, n = w * h;
+  const cinza = new Uint8ClampedArray(n);
+  const hist = new Uint32Array(256);
+  for (let i = 0; i < n; i++) {
+    const g = (d[i * 4] * 299 + d[i * 4 + 1] * 587 + d[i * 4 + 2] * 114) / 1000 | 0;
+    cinza[i] = g;
+    hist[g]++;
+  }
+  // Percentis 1% e 99% para esticar o contraste
+  let lo = 0, hi = 255, acc = 0;
+  for (; lo < 255; lo++) { acc += hist[lo]; if (acc > n * 0.01) break; }
+  acc = 0;
+  for (; hi > 0; hi--) { acc += hist[hi]; if (acc > n * 0.01) break; }
+  const faixa = Math.max(1, hi - lo);
+  const hist2 = new Uint32Array(256);
+  for (let i = 0; i < n; i++) {
+    const v = Math.max(0, Math.min(255, ((cinza[i] - lo) * 255 / faixa) | 0));
+    cinza[i] = v;
+    hist2[v]++;
+  }
+  const limiar = otsu(hist2, n);
+  let escuros = 0;
+  for (let i = 0; i < n; i++) if (cinza[i] < limiar) escuros++;
+  const inverter = escuros > n / 2; // texto deve ser a minoria dos pixels
+  for (let i = 0; i < n; i++) {
+    let v;
+    if (binarizar) {
+      let preto = cinza[i] < limiar;
+      if (inverter) preto = !preto;
+      v = preto ? 0 : 255;
+    } else {
+      v = inverter ? 255 - cinza[i] : cinza[i];
+    }
+    d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v;
+    d[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, margem, margem);
+  return c;
+}
+function otsu(hist, total) {
+  let soma = 0;
+  for (let i = 0; i < 256; i++) soma += i * hist[i];
+  let somaB = 0, pesoB = 0, melhor = 0, limiar = 127;
+  for (let t = 0; t < 256; t++) {
+    pesoB += hist[t];
+    if (!pesoB) continue;
+    const pesoF = total - pesoB;
+    if (!pesoF) break;
+    somaB += t * hist[t];
+    const mB = somaB / pesoB, mF = (soma - somaB) / pesoF;
+    const entre = pesoB * pesoF * (mB - mF) * (mB - mF);
+    if (entre > melhor) { melhor = entre; limiar = t; }
+  }
+  return limiar;
+}
+function mostrarPreview(c) {
+  const p = $('#preview');
+  p.width = c.width;
+  p.height = c.height;
+  p.getContext('2d').drawImage(c, 0, 0);
+  p.hidden = false;
+}
+
+/* ---------- Interpretação do texto do OCR ---------- */
+// Corrige confusões comuns do OCR: na parte numérica O→0, I→1, S→5...; na região 0→O, 1→I, 5→S...
+function normalizarToken(tok) {
+  let m = tok.match(/([A-Z0-9]{2,5})-([A-Z0-9]{3,5})/);
+  let prefixo, sufixo;
+  if (m) { prefixo = m[1]; sufixo = m[2]; }
+  else {
+    m = tok.match(/^([A-Z0-9]{3,4})([A-Z]{2}[0-9OISBLZGDQ]{3})$/); // OCR "engoliu" o hífen
+    if (!m) return null;
+    prefixo = m[1]; sufixo = m[2];
+  }
+  if (!/[A-Z]/.test(prefixo)) return null;
+  const numero = sufixo.slice(-3)
+    .replace(/[ODQ]/g, '0').replace(/[IL]/g, '1').replace(/S/g, '5')
+    .replace(/B/g, '8').replace(/Z/g, '2').replace(/G/g, '6');
+  if (!/^\d{3}$/.test(numero)) return null;
+  const regiao = sufixo.slice(0, -3)
+    .replace(/0/g, 'O').replace(/1/g, 'I').replace(/5/g, 'S').replace(/8/g, 'B').replace(/2/g, 'Z');
+  if (regiao && !REGIOES_VALIDAS.has(regiao)) return null;
+  return `${prefixo}-${regiao}${numero}`;
+}
+function extrairCodigo(texto) {
+  const t = texto.toUpperCase()
+    .replace(/[–—_=~]/g, '-')
+    .replace(/[^A-Z0-9\-\s]/g, ' ')
+    .replace(/\s*-\s*/g, '-');
+  for (const tok of t.split(/\s+/)) {
+    const c = normalizarToken(tok);
+    if (c) return c;
+  }
+  return normalizarToken(t.replace(/\s+/g, ''));
+}
+function limparNome(texto) {
+  const linhas = texto.split(/\n/).map(l => l.replace(/[^A-Za-zÀ-ÿ0-9 '\-,!.&:]/g, ' ').replace(/\s+/g, ' ').trim());
+  return linhas.sort((a, b) => b.length - a.length)[0] || '';
+}
+
+async function lerTexto(recorte, binarizar) {
+  const proc = preprocessar(recorte, binarizar);
+  mostrarPreview(proc);
+  await aplicarParametrosOCR();
+  const { data } = await scan.worker.recognize(proc);
+  return (data.text || '').trim();
+}
+
+async function capturarEProcessar(manual) {
+  if (scan.ocupado || !scan.worker) return;
+  scan.ocupado = true;
+  try {
+    const recorte = recortarQuadro();
+    if (!recorte) { if (manual) setStatus('A câmera ainda não está pronta.'); return; }
+
+    if (scan.modo === 'codigo') {
+      // Alterna entre imagem binarizada e em tons de cinza; no manual tenta as duas
+      scan.tentativa++;
+      const modos = manual ? [true, false] : [scan.tentativa % 2 === 0];
+      let codigo = null, texto = '';
+      for (const bin of modos) {
+        texto = await lerTexto(recorte, bin);
+        codigo = extrairCodigo(texto);
+        if (codigo) break;
+      }
+      if (!scan.ativo || scan.pausado || scan.modo !== 'codigo') return;
+      if (!codigo) {
+        setStatus(texto ? `Lendo… “${texto.replace(/\s+/g, ' ').slice(0, 28)}”` : 'Procurando o código… aproxime e deixe nítido.');
+        if (manual) toast('Não consegui ler o código. Aproxime, melhore a luz ou use a busca manual.');
+        return;
+      }
+      // Leitura automática só é aceita quando o mesmo código aparece 2 vezes seguidas
+      if (!manual && codigo !== scan.ultimo) {
+        scan.ultimo = codigo;
+        setStatus(`Confirmando ${codigo}…`);
+        return;
+      }
+      if (!manual && scan.falhas.has(codigo)) {
+        setStatus(`O código ${codigo} não existe na base. Ajuste o enquadramento ou use a busca manual.`);
+        return;
+      }
+      await processarCodigo(codigo);
+    } else {
+      const texto = await lerTexto(recorte, true);
+      const nome = limparNome(texto);
+      if (nome.replace(/[^A-Za-zÀ-ÿ]/g, '').length < 3) {
+        setStatus('Não consegui ler o nome. Enquadre só a linha do nome e tente de novo.');
+        return;
+      }
+      await processarNome(nome);
+    }
+  } catch (e) {
+    setStatus(mensagemErro(e));
+    if (!camadaAberta(confirmarEl)) setTimeout(() => { if (!camadaAberta(confirmarEl)) scan.pausado = false; }, 2500);
+  } finally {
+    scan.ocupado = false;
+  }
+}
+
+async function processarCodigo(codigo) {
+  scan.pausado = true;
+  guia.classList.add('ok');
+  navigator.vibrate && navigator.vibrate(60);
+  setStatus(`Código ${codigo} lido. Buscando carta…`);
+  try {
+    const r = await buscarPorCodigo(codigo);
+    if (!camadaAberta(scannerEl)) return;
+    setStatus(`Encontrada: ${r.card.name}`);
+    abrirConfirmacao(r.card, { codigo, codigoEncontrado: r.codigoEncontrado, origem: 'scan' });
+  } catch (e) {
+    guia.classList.remove('ok');
+    if (e.codigo === 'notfound') {
+      scan.falhas.add(codigo);
+      setStatus(`Código ${codigo} não encontrado na base. Pode ter sido lido errado — ajuste e tente de novo, ou use a busca.`);
+    } else setStatus(mensagemErro(e));
+    await sleep(2200);
+    if (camadaAberta(scannerEl) && !camadaAberta(confirmarEl)) { scan.pausado = false; scan.ultimo = ''; }
+  }
+}
+
+async function processarNome(nome) {
+  scan.pausado = true;
+  setStatus(`Nome lido: “${nome}”. Buscando…`);
+  const lang = config.idiomaBusca === 'pt' ? 'pt' : '';
+  // Tenta o nome inteiro, depois as 2 primeiras palavras, depois a maior palavra
+  const palavras = nome.split(' ');
+  const tentativas = [nome];
+  if (palavras.length > 2) tentativas.push(palavras.slice(0, 2).join(' '));
+  const maior = palavras.filter(p => p.length >= 4).sort((a, b) => b.length - a.length)[0];
+  if (maior) tentativas.push(maior);
+  try {
+    for (const t of [...new Set(tentativas)]) {
+      try {
+        const { cartas } = await buscarNome(t, lang, 30);
+        if (cartas.length) {
+          if (!camadaAberta(scannerEl)) return;
+          const alvo = norm(nome);
+          const melhor = cartas.slice().sort((a, b) => distancia(alvo, norm(a.name)) - distancia(alvo, norm(b.name)))[0];
+          abrirConfirmacao(melhor, { origem: 'scan', idiomaNome: config.idiomaBusca });
+          return;
+        }
+      } catch (e) { if (e.codigo !== 'notfound') throw e; }
+    }
+    setStatus(`Nenhuma carta encontrada para “${nome}”. Tente de novo ou troque o idioma na busca manual.`);
+  } finally {
+    if (!camadaAberta(confirmarEl)) scan.pausado = false;
+  }
+}
+
+// Controles do scanner
+$('#modo-scan').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || b.dataset.modo === scan.modo) return;
+  scan.modo = b.dataset.modo;
+  scan.ultimo = '';
+  atualizarGuia();
+  if (scan.ativo) setStatus(instrucao());
+});
+$('#btn-capturar').addEventListener('click', () => {
+  if (!scan.ativo) { toast('O scanner ainda não está pronto.'); return; }
+  if (scan.ocupado) { toast('Aguarde, lendo a imagem…'); return; }
+  scan.pausado = false;
+  capturarEProcessar(true);
+});
+$('#btn-scan-busca').addEventListener('click', () => {
+  fecharCamadas(scannerEl);
+  abrirBusca();
+});
+
+/* ============================================================
+   EXPORTAR / IMPORTAR CSV
+   ============================================================ */
+// Campo entre aspas se tiver ; , aspas ou quebra de linha; aspas internas são duplicadas
+function campoCSV(v) {
+  const s = v == null ? '' : String(v);
+  return /[";,\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function exportarCSV() {
+  if (!colecao.length) { toast('A coleção está vazia.'); return; }
+  const linhas = [COLUNAS_CSV.map(campoCSV).join(';')];
+  const ordenada = colecao.slice().sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  for (const i of ordenada) {
+    linhas.push([
+      i.name, i.setCode, i.rarity, i.edition, i.language, i.condition, i.qty, i.type,
+      i.price != null ? i.price.toFixed(2).replace('.', ',') : '',
+      fmtData(i.addedAt), i.cardId || ''
+    ].map(campoCSV).join(';'));
+  }
+  // BOM UTF-8 para o Excel reconhecer acentos
+  const blob = new Blob(['﻿' + linhas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'colecao-yugioh.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  toast(`CSV exportado com ${colecao.length} itens`);
+}
+
+// Parser CSV com suporte a aspas, aspas duplicadas e quebras de linha dentro de campos
+function parseCSV(texto) {
+  texto = texto.replace(/^﻿/, '');
+  const primeira = texto.split(/\r?\n/, 1)[0];
+  const sep = primeira.split(';').length >= primeira.split(',').length ? ';' : ',';
+  const linhas = [];
+  let campo = '', linha = [], aspas = false;
+  for (let i = 0; i < texto.length; i++) {
+    const ch = texto[i];
+    if (aspas) {
+      if (ch === '"') {
+        if (texto[i + 1] === '"') { campo += '"'; i++; } else aspas = false;
+      } else campo += ch;
+    } else if (ch === '"') aspas = true;
+    else if (ch === sep) { linha.push(campo); campo = ''; }
+    else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && texto[i + 1] === '\n') i++;
+      linha.push(campo); linhas.push(linha); linha = []; campo = '';
+    } else campo += ch;
+  }
+  if (campo !== '' || linha.length) { linha.push(campo); linhas.push(linha); }
+  return linhas.filter(l => l.some(c => c.trim() !== ''));
+}
+
+function normalizarEdicao(s) {
+  const t = norm(s);
+  if (/1|primeira|1st|first/.test(t)) return '1ª Edição';
+  if (t.includes('limit') && !t.includes('unlim') && !t.includes('ilim')) return 'Limited';
+  return 'Unlimited';
+}
+function normalizarIdioma(s) {
+  const t = norm(s);
+  return IDIOMAS.find(i => norm(i) === t) || (s && String(s).trim()) || 'Português';
+}
+
+async function importarCSV(arquivo) {
+  let texto;
+  try { texto = await arquivo.text(); } catch (e) { toast('Não foi possível ler o arquivo.'); return; }
+  const linhas = parseCSV(texto);
+  if (linhas.length < 2) { toast('O arquivo não tem dados.'); return; }
+  const cab = linhas[0].map(norm);
+  const col = nome => cab.indexOf(norm(nome));
+  const idx = {
+    nome: col('Nome'), codigo: col('Código do Set'), raridade: col('Raridade'), edicao: col('Edição'),
+    idioma: col('Idioma'), estado: col('Estado'), qtd: col('Quantidade'), tipo: col('Tipo'),
+    preco: col('Preço Unitário'), data: col('Data de Adição'), id: col('ID YGOPRODeck')
+  };
+  if (idx.nome < 0) { toast('Cabeçalho inválido: a coluna "Nome" é obrigatória.', 4000); return; }
+  const pega = (l, k) => (idx[k] >= 0 && l[idx[k]] != null ? l[idx[k]].trim() : '');
+
+  const importados = [];
+  for (const l of linhas.slice(1)) {
+    const nome = pega(l, 'nome');
+    if (!nome) continue;
+    const id = parseInt(pega(l, 'id'), 10) || null;
+    const estado = pega(l, 'estado').toUpperCase();
+    const data = pega(l, 'data') ? parseDataBR(pega(l, 'data')) : Date.now();
+    importados.push({
+      name: nome,
+      setCode: pega(l, 'codigo').toUpperCase(),
+      rarity: pega(l, 'raridade'),
+      edition: normalizarEdicao(pega(l, 'edicao')),
+      language: normalizarIdioma(pega(l, 'idioma')),
+      condition: ESTADOS.includes(estado) ? estado : 'NM',
+      qty: Math.max(1, parseInt(pega(l, 'qtd'), 10) || 1),
+      type: pega(l, 'tipo'),
+      price: parseNumero(pega(l, 'preco')),
+      cardId: id,
+      imageUrl: id ? `https://images.ygoprodeck.com/images/cards_small/${id}.jpg` : '',
+      addedAt: data,
+      updatedAt: Date.now()
+    });
+  }
+  if (!importados.length) { toast('Nenhuma linha válida encontrada.'); return; }
+
+  let modo = 'mesclar';
+  if (colecao.length) {
+    modo = await dialogo('Importar CSV', `${importados.length} itens encontrados no arquivo.\nSua coleção atual tem ${colecao.length} itens. O que fazer?`, [
+      { rotulo: 'Mesclar (somar quantidades)', valor: 'mesclar', classe: 'primario' },
+      { rotulo: 'Substituir a coleção atual', valor: 'substituir', classe: 'perigo' },
+      { rotulo: 'Cancelar', valor: null, classe: 'fantasma' }
+    ]);
+    if (!modo) return;
+  }
+  try {
+    if (modo === 'substituir') { await DB.limpar('itens'); colecao = []; }
+    const alterados = new Map();
+    for (const it of importados) {
+      const ex = colecao.find(i => chave(i) === chave(it));
+      if (ex) { ex.qty += it.qty; alterados.set(ex.id, ex); }
+      else { const novo = Object.assign({ id: uid() }, it); colecao.push(novo); alterados.set(novo.id, novo); }
+    }
+    await DB.putVarios('itens', [...alterados.values()]);
+    render();
+    toast(`Importação concluída: ${importados.length} linhas`);
+  } catch (e) {
+    toast('Erro ao salvar a importação: ' + e.message, 5000);
+  }
+}
+
+/* ============================================================
+   MENU, INSTALAÇÃO E INICIALIZAÇÃO
+   ============================================================ */
+const menuEl = $('#menu');
+$('#btn-escanear').addEventListener('click', abrirScanner);
+$('#btn-buscar').addEventListener('click', () => abrirBusca());
+$('#btn-menu').addEventListener('click', () => abrirCamada(menuEl));
+$('#m-exportar').addEventListener('click', () => { fecharCamadas(menuEl); exportarCSV(); });
+$('#m-importar').addEventListener('click', () => { fecharCamadas(menuEl); $('#arquivo-csv').click(); });
+$('#arquivo-csv').addEventListener('change', e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (f) importarCSV(f);
+});
+$('#m-ajuda').addEventListener('click', () => { fecharCamadas(menuEl); abrirCamada($('#ajuda')); });
+$('#m-cache').addEventListener('click', async () => {
+  fecharCamadas(menuEl);
+  try {
+    await DB.limpar('api');
+    await DB.limpar('imagens');
+    if (window.caches) await caches.delete('colecao-ygo-imagens').catch(() => {});
+    urlsImagem.clear();
+    render();
+    toast('Cache limpo. A coleção foi mantida.');
+  } catch (e) { toast('Erro ao limpar o cache: ' + e.message); }
+});
+$('#m-apagar').addEventListener('click', async () => {
+  fecharCamadas(menuEl);
+  if (!colecao.length) { toast('A coleção já está vazia.'); return; }
+  const ok = await dialogo('Apagar toda a coleção?', `Isso remove os ${colecao.length} itens deste aparelho e não pode ser desfeito.\nDica: exporte o CSV antes, como backup.`,
+    [{ rotulo: 'Apagar tudo', valor: true, classe: 'perigo' }, { rotulo: 'Cancelar', valor: false, classe: 'fantasma' }]);
+  if (!ok) return;
+  try { await DB.limpar('itens'); colecao = []; render(); toast('Coleção apagada'); }
+  catch (e) { toast('Erro: ' + e.message); }
+});
+
+// Botão "Instalar" quando o navegador oferecer (Chrome/Android)
+let promptInstalacao = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  promptInstalacao = e;
+  $('#m-instalar').hidden = false;
+});
+$('#m-instalar').addEventListener('click', async () => {
+  fecharCamadas(menuEl);
+  if (!promptInstalacao) return;
+  promptInstalacao.prompt();
+  await promptInstalacao.userChoice.catch(() => {});
+  promptInstalacao = null;
+  $('#m-instalar').hidden = true;
+});
+window.addEventListener('appinstalled', () => toast('App instalado na tela inicial!'));
+
+// Indicador de conexão
+function atualizarRede() { $('#rede').hidden = navigator.onLine; }
+window.addEventListener('online', atualizarRede);
+window.addEventListener('offline', atualizarRede);
+
+(async function iniciar() {
+  $('#ordem').value = config.ordem;
+  atualizarRede();
+  try {
+    await DB.abrir();
+    colecao = await DB.todos('itens');
+    // Pede ao navegador para não apagar os dados automaticamente
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  } catch (e) {
+    toast('Não foi possível abrir o armazenamento local (modo privado?). Os dados não serão salvos.', 6000);
+  }
+  render();
+  // Service worker opcional (sw.js na mesma pasta) para abrir o app sem internet
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(() => { /* sem sw.js: tudo bem */ });
+  }
+})();
+</script>
+</body>
+</html>
