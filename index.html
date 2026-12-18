@@ -239,12 +239,26 @@ input:focus, select:focus { outline: 2px solid var(--ouro); outline-offset: -1px
 .scanner { background: #000; flex-direction: column; }
 .scanner video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .mascara { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  padding-bottom: 210px; pointer-events: none; }
+  padding: calc(env(safe-area-inset-top) + 76px) 0 calc(env(safe-area-inset-bottom) + 300px); pointer-events: none; }
 .guia { position: relative; border: 3px solid var(--ouro); border-radius: 10px;
   box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .55); transition: width .2s, aspect-ratio .2s; }
 .guia.codigo { width: min(70vw, 420px); aspect-ratio: 4.5 / 1; }
-.guia.nome { width: min(90vw, 540px); aspect-ratio: 7 / 1; }
-.guia.ok { border-color: var(--ok); }
+/* Modo nome: quadro no formato da carta (59 × 86 mm) com a faixa do nome destacada */
+.guia.nome { aspect-ratio: 59 / 86; border-width: 2px; border-color: rgba(255, 255, 255, .75);
+  height: min(calc(100vh - 400px), calc(84vw * 86 / 59));
+  height: min(calc(100dvh - 388px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), calc(84vw * 86 / 59)); }
+.faixa-nome { position: absolute; left: 5%; top: 3%; width: 81%; height: 10%; display: none;
+  border: 3px solid var(--ouro); border-radius: 6px; }
+.guia.nome .faixa-nome { display: block; }
+.guia.ok, .guia.nome.ok .faixa-nome { border-color: var(--ok); }
+.guia.nome.ok { border-color: rgba(255, 255, 255, .75); }
+.scan-idioma { display: flex; align-items: center; gap: 8px; color: #ddd; font-size: .85rem; }
+.scan-idioma .seg { flex: 1; background: rgba(20, 22, 28, .85); }
+.scan-idioma .seg button { min-height: 36px; }
+.alternativas { display: flex; flex-direction: column; gap: 6px; margin: -4px 0 14px; }
+.alternativas > span { font-size: .8rem; color: var(--mudo); }
+.alternativas button { text-align: left; background: var(--sup2); border: 1px solid var(--borda); border-radius: 10px;
+  min-height: 44px; padding: 8px 12px; }
 .guia-rotulo { position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%);
   white-space: nowrap; font-size: .82rem; background: rgba(0, 0, 0, .7); padding: 5px 12px; border-radius: 99px; color: #fff; }
 .scan-topo { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between;
@@ -254,7 +268,8 @@ input:focus, select:focus { outline: 2px solid var(--ouro); outline-offset: -1px
 .scan-base { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 8px;
   padding: 28px 16px calc(16px + env(safe-area-inset-bottom));
   background: linear-gradient(transparent, rgba(0, 0, 0, .88) 22%); }
-.preview { display: block; margin: 0 auto; max-width: 100%; height: 40px; border-radius: 4px; background: #fff; }
+.preview { display: block; margin: 0 auto; max-width: 100%; height: 32px; border-radius: 4px; background: #fff; }
+.scan-base .btn.fantasma { min-height: 44px; }
 .scan-status { text-align: center; color: #fff; min-height: 2.8em; margin: 0; font-size: .95rem; }
 
 /* ---------- Diálogo e toast ---------- */
@@ -318,14 +333,14 @@ input:focus, select:focus { outline: 2px solid var(--ouro); outline-offset: -1px
 <!-- ===================== SCANNER ===================== -->
 <section id="scanner" class="camada scanner" aria-label="Escanear carta">
   <video id="video" playsinline muted autoplay></video>
-  <div class="mascara"><div id="guia" class="guia codigo"><span id="guia-rotulo" class="guia-rotulo"></span></div></div>
+  <div class="mascara"><div id="guia" class="guia nome"><span id="guia-rotulo" class="guia-rotulo"></span><div id="faixa-nome" class="faixa-nome"></div></div></div>
   <div class="scan-topo">
     <button class="icone-btn" type="button" data-fechar aria-label="Fechar scanner">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
     </button>
     <div class="seg" id="modo-scan">
-      <button type="button" data-modo="codigo" class="ativo">Código</button>
-      <button type="button" data-modo="nome">Nome</button>
+      <button type="button" data-modo="nome" class="ativo">Nome</button>
+      <button type="button" data-modo="codigo">Código</button>
     </div>
     <button class="icone-btn" type="button" id="btn-lanterna" aria-label="Lanterna" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 2h8v5l-2 3v12h-4V10L8 7z"/><path d="M8 7h8"/></svg>
@@ -333,6 +348,13 @@ input:focus, select:focus { outline: 2px solid var(--ouro); outline-offset: -1px
   </div>
   <div class="scan-base">
     <canvas id="preview" class="preview" hidden></canvas>
+    <div class="scan-idioma" id="scan-idioma">
+      <span>Carta em:</span>
+      <div class="seg" id="scan-idioma-seg">
+        <button type="button" data-lang="pt">Português</button>
+        <button type="button" data-lang="en">Inglês</button>
+      </div>
+    </div>
     <p id="scan-status" class="scan-status" aria-live="polite">Abrindo câmera…</p>
     <button id="btn-capturar" class="btn primario grande" type="button">Capturar agora</button>
     <button id="btn-scan-busca" class="btn fantasma" type="button">OCR não funcionou? Buscar manualmente</button>
@@ -399,10 +421,11 @@ input:focus, select:focus { outline: 2px solid var(--ouro); outline-offset: -1px
     </ul>
     <h3>Dicas para o scanner</h3>
     <ul>
-      <li>O código do set (ex.: <b>LOB-PT001</b>) fica logo abaixo da arte, à direita. Encaixe só ele no quadro.</li>
+      <li><b>Modo Nome (padrão):</b> encaixe a carta inteira no quadro, com o nome dentro da faixa amarela, e escolha se a carta é em Português ou Inglês. Depois escolha a impressão (código do set) na tela de confirmação.</li>
+      <li>Se o nome lido estiver errado, toque em uma das “outras possibilidades” na confirmação.</li>
+      <li><b>Modo Código:</b> o código do set (ex.: <b>LOB-PT001</b>) fica logo abaixo da arte, à direita. Encaixe só ele no quadro.</li>
       <li>Use boa luz, a lanterna (se disponível) e segure a carta reta. Cartas foil refletem: incline levemente.</li>
-      <li>O app só aceita um código quando o lê duas vezes iguais seguidas, para evitar erros. “Capturar agora” força a leitura.</li>
-      <li>No modo <b>Nome</b>, enquadre o nome no topo da carta e toque em “Capturar agora”.</li>
+      <li>O app só busca quando lê o mesmo texto duas vezes seguidas, para evitar erros. “Capturar agora” força a leitura.</li>
       <li>Se o OCR falhar, use <b>Buscar</b>: dá para digitar o nome ou o código (ex.: <code>SDK-EN010</code>).</li>
     </ul>
     <h3>Seus dados</h3>
@@ -925,9 +948,9 @@ const opcoes = (lista, sel) => lista.map(v => `<option ${v === sel ? 'selected' 
 
 function formItemHTML(p, v, conjuntos, idxSel) {
   const selectSet = conjuntos.length ? `
-    <label class="campo"><span>Coleção / raridade (${conjuntos.length} impressões)</span>
+    <label class="campo"><span>Qual impressão? Código do set e raridade (${conjuntos.length} opções)</span>
       <select id="${p}-set">
-        <option value="">— Preencher manualmente —</option>
+        <option value="">— Escolha (ou preencha abaixo) —</option>
         ${conjuntos.map((s, i) => `<option value="${i}" ${i === idxSel ? 'selected' : ''}>${esc(s.set_code)} · ${esc(s.set_rarity)} — ${esc(s.set_name)}</option>`).join('')}
       </select>
     </label>` : '';
@@ -1025,6 +1048,10 @@ function abrirConfirmacao(card, opts = {}) {
         ${valores.price != null ? `<p class="lido">Preço estimado: <b>${fmtPreco(valores.price)}</b></p>` : ''}
       </div>
     </div>
+    ${opts.alternativas && opts.alternativas.length ? `
+      <div class="alternativas"><span>Não é esta? Outras possibilidades:</span>
+        ${opts.alternativas.map((c, i) => `<button type="button" data-alt="${i}"><b>${esc(c.name)}</b> <small class="mudo">${esc(c.type || '')}</small></button>`).join('')}
+      </div>` : ''}
     ${formItemHTML('c', valores, conjuntos, idx)}
     <div class="acoes">
       ${opts.origem === 'scan'
@@ -1054,6 +1081,13 @@ function abrirConfirmacao(card, opts = {}) {
   const prox = $('#c-add-prox');
   if (prox) prox.addEventListener('click', () => confirmarAdicao(true));
   $('#c-cancelar').addEventListener('click', () => fecharCamadas(confirmarEl));
+  // Troca para uma das outras possibilidades (a atual passa a ser uma alternativa)
+  corpo.querySelectorAll('[data-alt]').forEach(b => b.addEventListener('click', () => {
+    const alts = opts.alternativas.slice();
+    const [escolhida] = alts.splice(+b.dataset.alt, 1);
+    abrirConfirmacao(escolhida, Object.assign({}, opts, { alternativas: [card, ...alts] }));
+    $('#confirmar .folha').scrollTop = 0;
+  }));
 
   abrirCamada(confirmarEl);
   if (idioma !== ctxConf.idiomaDoNome) atualizarNomeIdioma(idioma);
@@ -1235,20 +1269,24 @@ const guia = $('#guia');
 const scan = {
   stream: null, track: null, worker: null, carregando: null,
   ativo: false, pausado: false, ocupado: false,
-  modo: 'codigo', paramsModo: null, ultimo: '', tentativa: 0, loopId: 0,
-  falhas: new Set(), lanterna: false
+  modo: config.modoScan === 'codigo' ? 'codigo' : 'nome', paramsModo: null, idiomaOCR: 'eng',
+  ultimo: '', tentativa: 0, loopId: 0, falhas: new Set(), lanterna: false
 };
 const setStatus = t => { $('#scan-status').textContent = t; };
 const instrucao = () => scan.modo === 'codigo'
   ? 'Aponte para o código do set. A leitura é automática.'
-  : 'Enquadre o nome da carta e toque em “Capturar agora”.';
+  : 'Encaixe a carta inteira no quadro, com o nome na faixa amarela. A leitura é automática.';
+// Modelo de idioma do OCR: português (com acentos) para nomes em PT; inglês para o resto
+const idiomaOCRDesejado = () => (scan.modo === 'nome' && config.idiomaBusca === 'pt') ? 'por' : 'eng';
 
 function atualizarGuia() {
   guia.className = 'guia ' + scan.modo;
   $('#guia-rotulo').textContent = scan.modo === 'codigo'
     ? 'Código do set (ex.: LOB-PT001) — abaixo da arte'
-    : 'Nome da carta (topo)';
+    : 'Encaixe a carta inteira';
   document.querySelectorAll('#modo-scan button').forEach(b => b.classList.toggle('ativo', b.dataset.modo === scan.modo));
+  $('#scan-idioma').hidden = scan.modo !== 'nome';
+  document.querySelectorAll('#scan-idioma-seg button').forEach(b => b.classList.toggle('ativo', b.dataset.lang === config.idiomaBusca));
 }
 
 function carregarScript(url) {
@@ -1267,13 +1305,15 @@ function garantirWorker() {
   if (!scan.carregando) {
     scan.carregando = (async () => {
       if (!window.Tesseract) await carregarScript(TESSERACT_URL);
-      const w = await Tesseract.createWorker('eng', 1, {
+      const lang = idiomaOCRDesejado();
+      const w = await Tesseract.createWorker(lang, 1, {
         logger: m => {
-          if (!scan.ativo && camadaAberta(scannerEl) && m.progress != null && /load|init/i.test(m.status || ''))
+          if (scan.preparando && camadaAberta(scannerEl) && m.progress != null && /load|init/i.test(m.status || ''))
             setStatus(`Preparando OCR… ${Math.round(m.progress * 100)}%`);
         }
       });
       scan.worker = w;
+      scan.idiomaOCR = lang;
       scan.paramsModo = null;
       return w;
     })().catch(() => {
@@ -1285,6 +1325,17 @@ function garantirWorker() {
 }
 
 async function aplicarParametrosOCR() {
+  const lang = idiomaOCRDesejado();
+  if (lang !== scan.idiomaOCR) {
+    // Troca o modelo de idioma (na 1ª vez baixa o arquivo, depois fica em cache)
+    scan.preparando = true;
+    setStatus(lang === 'por' ? 'Carregando leitura em português…' : 'Carregando leitura em inglês…');
+    try { await scan.worker.reinitialize(lang, 1); }
+    finally { scan.preparando = false; }
+    scan.idiomaOCR = lang;
+    scan.paramsModo = null; // parâmetros precisam ser reaplicados
+    setStatus(instrucao());
+  }
   if (scan.paramsModo === scan.modo) return;
   await scan.worker.setParameters(scan.modo === 'codigo'
     ? { tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-', tessedit_pageseg_mode: '7' }
@@ -1340,7 +1391,9 @@ async function abrirScanner() {
     return;
   }
   setStatus('Preparando OCR…');
+  scan.preparando = true;
   const r = await promOCR;
+  scan.preparando = false;
   if (!camadaAberta(scannerEl)) return;
   if (r instanceof Error) { setStatus(mensagemErro(r)); return; }
   scan.ativo = true;
@@ -1385,11 +1438,11 @@ function retomarScanner() {
   if (scan.ativo) setStatus(scan.modo === 'codigo' ? 'Pronto! Aponte para o próximo código.' : instrucao());
 }
 
-// No modo "código" lê sozinho em intervalos; no modo "nome" só no botão (economiza requisições)
+// Lê sozinho em intervalos. A API só é consultada quando a mesma leitura se repete (evita requisições à toa)
 async function loopScanner() {
   const id = ++scan.loopId;
   while (scan.ativo && id === scan.loopId) {
-    if (scan.modo === 'codigo' && !scan.pausado && !scan.ocupado) await capturarEProcessar(false);
+    if (!scan.pausado && !scan.ocupado) await capturarEProcessar(false);
     await sleep(450);
   }
 }
@@ -1400,7 +1453,8 @@ function recortarQuadro() {
   const vw = video.videoWidth, vh = video.videoHeight;
   if (!vw || !vh) return null;
   const cont = video.getBoundingClientRect();
-  const g = guia.getBoundingClientRect();
+  // No modo nome, recorta só a faixa do nome dentro do quadro da carta
+  const g = (scan.modo === 'nome' ? $('#faixa-nome') : guia).getBoundingClientRect();
   const escala = Math.max(cont.width / vw, cont.height / vh);
   const ox = cont.left + (cont.width - vw * escala) / 2;
   const oy = cont.top + (cont.height - vh * escala) / 2;
@@ -1531,7 +1585,13 @@ function extrairCodigo(texto) {
   return normalizarToken(t.replace(/\s+/g, ''));
 }
 function limparNome(texto) {
-  const linhas = texto.split(/\n/).map(l => l.replace(/[^A-Za-zÀ-ÿ0-9 '\-,!.&:]/g, ' ').replace(/\s+/g, ' ').trim());
+  const linhas = texto.split(/\n/).map(l => {
+    // Remove símbolos e "palavras" sem letras (restos da moldura ou do ícone de atributo)
+    let p = l.replace(/[^A-Za-zÀ-ÿ0-9 '\-,!.&:]/g, ' ').split(/\s+/).filter(w => /[A-Za-zÀ-ÿ]/.test(w));
+    while (p.length && p[0].length === 1 && !/^[aeoAEO]$/.test(p[0])) p.shift();
+    while (p.length && p[p.length - 1].length === 1) p.pop();
+    return p.join(' ').replace(/^[\-',.:]+|[\-',.:]+$/g, '');
+  });
   return linhas.sort((a, b) => b.length - a.length)[0] || '';
 }
 
@@ -1578,10 +1638,29 @@ async function capturarEProcessar(manual) {
       }
       await processarCodigo(codigo);
     } else {
-      const texto = await lerTexto(recorte, true);
-      const nome = limparNome(texto);
-      if (nome.replace(/[^A-Za-zÀ-ÿ]/g, '').length < 3) {
-        setStatus('Não consegui ler o nome. Enquadre só a linha do nome e tente de novo.');
+      // Mesmo esquema do código: alterna binarizado / tons de cinza; no manual tenta os dois
+      scan.tentativa++;
+      const modos = manual ? [true, false] : [scan.tentativa % 2 === 0];
+      let nome = '';
+      for (const bin of modos) {
+        nome = limparNome(await lerTexto(recorte, bin));
+        if (nome.replace(/[^A-Za-zÀ-ÿ]/g, '').length >= 4) break;
+      }
+      if (!scan.ativo || scan.pausado || scan.modo !== 'nome') return;
+      if (nome.replace(/[^A-Za-zÀ-ÿ]/g, '').length < 4) {
+        setStatus(nome ? `Lendo… “${nome.slice(0, 30)}”` : instrucao());
+        if (manual) toast('Não consegui ler o nome. Melhore a luz e deixe o nome dentro da faixa amarela.');
+        return;
+      }
+      // Leitura automática: só busca quando o mesmo nome é lido 2 vezes seguidas
+      const chaveNome = norm(nome);
+      if (!manual && chaveNome !== scan.ultimo) {
+        scan.ultimo = chaveNome;
+        setStatus(`Lendo… “${nome}”`);
+        return;
+      }
+      if (!manual && scan.falhas.has(chaveNome)) {
+        setStatus(`“${nome}” não foi encontrada. Ajuste a carta, troque o idioma ou use a busca manual.`);
         return;
       }
       await processarNome(nome);
@@ -1617,30 +1696,34 @@ async function processarCodigo(codigo) {
 
 async function processarNome(nome) {
   scan.pausado = true;
+  guia.classList.add('ok');
+  navigator.vibrate && navigator.vibrate(60);
   setStatus(`Nome lido: “${nome}”. Buscando…`);
   const lang = config.idiomaBusca === 'pt' ? 'pt' : '';
-  // Tenta o nome inteiro, depois as 2 primeiras palavras, depois a maior palavra
+  // A API busca por trecho exato do nome; como o OCR pode errar letras,
+  // tenta o nome inteiro, depois as 2 primeiras palavras, depois as palavras maiores
   const palavras = nome.split(' ');
   const tentativas = [nome];
   if (palavras.length > 2) tentativas.push(palavras.slice(0, 2).join(' '));
-  const maior = palavras.filter(p => p.length >= 4).sort((a, b) => b.length - a.length)[0];
-  if (maior) tentativas.push(maior);
+  palavras.filter(p => p.length >= 4).sort((a, b) => b.length - a.length).slice(0, 2).forEach(p => tentativas.push(p));
   try {
     for (const t of [...new Set(tentativas)]) {
       try {
-        const { cartas } = await buscarNome(t, lang, 30);
+        const { cartas } = await buscarNome(t, lang, 40);
         if (cartas.length) {
           if (!camadaAberta(scannerEl)) return;
+          // Ordena pela semelhança com o texto lido; as próximas viram "outras possibilidades"
           const alvo = norm(nome);
-          const melhor = cartas.slice().sort((a, b) => distancia(alvo, norm(a.name)) - distancia(alvo, norm(b.name)))[0];
-          abrirConfirmacao(melhor, { origem: 'scan', idiomaNome: config.idiomaBusca });
+          const ordenadas = cartas.slice().sort((a, b) => distancia(alvo, norm(a.name)) - distancia(alvo, norm(b.name)));
+          abrirConfirmacao(ordenadas[0], { origem: 'scan', idiomaNome: config.idiomaBusca, alternativas: ordenadas.slice(1, 6) });
           return;
         }
       } catch (e) { if (e.codigo !== 'notfound') throw e; }
     }
-    setStatus(`Nenhuma carta encontrada para “${nome}”. Tente de novo ou troque o idioma na busca manual.`);
+    scan.falhas.add(norm(nome));
+    setStatus(`Nenhuma carta encontrada para “${nome}”. Ajuste a carta, troque o idioma ou use a busca manual.`);
   } finally {
-    if (!camadaAberta(confirmarEl)) scan.pausado = false;
+    if (!camadaAberta(confirmarEl)) { scan.pausado = false; guia.classList.remove('ok'); }
   }
 }
 
@@ -1649,9 +1732,21 @@ $('#modo-scan').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b || b.dataset.modo === scan.modo) return;
   scan.modo = b.dataset.modo;
+  config.modoScan = scan.modo;
+  salvarConfig();
   scan.ultimo = '';
   atualizarGuia();
   if (scan.ativo) setStatus(instrucao());
+});
+// Idioma da carta no modo nome (mesma preferência da busca manual)
+$('#scan-idioma-seg').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || b.dataset.lang === config.idiomaBusca) return;
+  config.idiomaBusca = b.dataset.lang;
+  salvarConfig();
+  scan.ultimo = '';
+  scan.falhas.clear();
+  atualizarGuia();
 });
 $('#btn-capturar').addEventListener('click', () => {
   if (!scan.ativo) { toast('O scanner ainda não está pronto.'); return; }
